@@ -53,12 +53,40 @@ flowchart LR
 
 ## Quick Start (Windows 11)
 
-### Prerequisites
+### Option A: Zero-Clone `uvx` Setup (Fastest — Paste Into Any MCP Client)
+
+No `git clone` required. If you have [`uv`](https://docs.astral.sh/uv/) installed, paste this directly into **Claude Desktop** (`claude_desktop_config.json`), **Cursor** (`~/.cursor/mcp.json`), **Google Antigravity** (`~/.gemini/config/mcp_config.json`), or **Windsurf**:
+
+```json
+{
+  "mcpServers": {
+    "pc-control": {
+      "command": "uvx",
+      "args": [
+        "--python", "3.12",
+        "--from", "git+https://github.com/durlav-stha/antigravity-pc-control",
+        "antigravity-pc-control"
+      ],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PC_CONTROL_SAFETY_MODE": "standard"
+      }
+    }
+  }
+}
+```
+*(Once registered on PyPI, `"args": ["antigravity-pc-control"]` works directly too!)*
+
+---
+
+### Option B: Full Install (Includes Native Win11 Offline Voice & Hotkey Bar)
+
+#### Prerequisites
 - **Windows 11** (64-bit)
 - **Python 3.10–3.13** (64-bit; **Python 3.12 recommended** for prebuilt `pywin32`/`pycaw` wheels)
 - Any MCP client: **Google Antigravity**, **Claude Desktop**, **Cursor**, **Windsurf**, or **VS Code**
 
-### 1-Command Install
+#### 1-Command Install
 
 ```powershell
 git clone https://github.com/durlav-stha/antigravity-pc-control.git

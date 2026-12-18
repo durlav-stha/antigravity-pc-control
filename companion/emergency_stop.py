@@ -13,7 +13,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+def _resolve_state_root() -> Path:
+    """Use repo root when running inside a source checkout; use %LOCALAPPDATA%\\antigravity-pc-control when installed via pip/uvx."""
+    candidate = Path(__file__).resolve().parent.parent
+    if (candidate / "mcp_server").is_dir() or (candidate / ".git").exists():
+        return candidate
+    base = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
+    return base / "antigravity-pc-control"
+
+
+PROJECT_ROOT = _resolve_state_root()
 EMERGENCY_STOP_FLAG = PROJECT_ROOT / "EMERGENCY_STOP.flag"
 AUDIT_LOG_PATH = PROJECT_ROOT / "logs" / "actions.jsonl"
 

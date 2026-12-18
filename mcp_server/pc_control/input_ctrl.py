@@ -258,7 +258,7 @@ def execute_mouse_action(
                 pyautogui.moveTo(target_xy[0], target_xy[1], duration=min(0.1, move_dur))
 
             # Check corner failsafe right before raw Win32 mouse_event wheel dispatch
-            pyautogui._failSafeCheck()
+            pyautogui.failSafeCheck()
             amt = int(scroll_amount)
             wheel_delta = amt * WHEEL_DELTA if abs(amt) < WHEEL_DELTA else amt
             flag = MOUSEEVENTF_WHEEL if direction == "vertical" else MOUSEEVENTF_HWHEEL

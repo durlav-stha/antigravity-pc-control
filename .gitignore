@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+venv/
+mcp_server/.venv/
+companion/.venv/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Runtime logs, emergency stop flags & local state
+logs/
+*.jsonl
+EMERGENCY_STOP.flag
+*.bak
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

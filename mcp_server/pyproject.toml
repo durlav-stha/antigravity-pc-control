@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "antigravity-pc-control-mcp"
+version = "1.0.0"
+description = "DPI-aware Windows 11 Desktop Control MCP Server with UI Automation and Safety Guardrails for Antigravity"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "mcp>=1.6.0,<2.0.0",
+    "uiautomation>=2.0.20",
+    "pyautogui>=0.9.54",
+    "mss>=9.0.1",
+    "Pillow>=10.3.0",
+    "pywin32>=306",
+    "psutil>=5.9.8",
+    "pycaw>=20240210",
+    "comtypes>=1.4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"

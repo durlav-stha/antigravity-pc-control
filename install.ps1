@@ -1,13 +1,20 @@
 ﻿<#
 .SYNOPSIS
-    One-command Windows 11 installer for Antigravity PC Control.
+    One-command Windows 11 installer for Antigravity PC Control (Antigravity, Claude Desktop, Cursor).
 .DESCRIPTION
     Creates isolated Python virtual environments for the MCP server and Companion Bar,
-    safely registers `pc-control` in ~/.gemini/config/mcp_config.json (with .bak backup),
+    safely registers `pc-control` in your chosen MCP client config(s) (with .bak backup),
     installs the `pc-control` Antigravity skill, and creates a Desktop shortcut.
+.EXAMPLE
+    .\install.ps1 -Launch
+    .\install.ps1 -Client ClaudeDesktop
+    .\install.ps1 -Client Cursor
+    .\install.ps1 -Client All -Launch
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet("Antigravity", "ClaudeDesktop", "Cursor", "All")]
+    [string]$Client = "Antigravity",
     [string]$PythonExe = "",
     [switch]$SkipShortcut,
     [switch]$Launch
@@ -16,7 +23,7 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-Write-Host "`n=== Antigravity PC Control — Windows 11 Installer ===" -ForegroundColor Cyan
+Write-Host "`n=== Windows 11 PC Control MCP — Installer ($Client) ===" -ForegroundColor Cyan
 
 # 1. Locate Python 3.12 (recommended for prebuilt pywin32/pycaw wheels) or fallback 3.10-3.13
 if (-not $PythonExe) {
@@ -64,18 +71,17 @@ if (-not (Test-Path $CompVenvPy)) {
 & $CompVenvPy -m pip install -r (Join-Path $CompDir "requirements.txt") --quiet
 Write-Host "[OK] Companion Bar dependencies installed." -ForegroundColor Green
 
-# 4. Register pc-control MCP server in ~/.gemini/config/mcp_config.json (preserving all existing servers)
-Write-Host "`n[3/5] Registering pc-control MCP server with Antigravity..." -ForegroundColor Yellow
-$GeminiConfigDir = Join-Path $env:USERPROFILE ".gemini\config"
-$McpConfigPath = Join-Path $GeminiConfigDir "mcp_config.json"
-New-Item -ItemType Directory -Force -Path $GeminiConfigDir | Out-Null
-
+# Helper to register pc-control in any standard mcpServers JSON config
 $ServerScript = Join-Path $McpDir "server.py"
-$configScript = @"
+function Register-McpConfig {
+    param([string]$ConfigPath, [string]$Label)
+    $parent = Split-Path -Parent $ConfigPath
+    New-Item -ItemType Directory -Force -Path $parent | Out-Null
+    $pySnippet = @"
 import json, shutil
 from pathlib import Path
 
-cfg_path = Path(r"$McpConfigPath")
+cfg_path = Path(r"$ConfigPath")
 if cfg_path.exists():
     shutil.copy2(cfg_path, cfg_path.with_suffix(".json.bak"))
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
@@ -92,16 +98,37 @@ servers["pc-control"] = {
     }
 }
 cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-print("Registered pc-control in", cfg_path)
+print("[OK] Registered pc-control for $Label ->", cfg_path)
 "@
-& $McpVenvPy -c $configScript
+    & $McpVenvPy -c $pySnippet
+}
 
-# 5. Install pc-control Skill
+# 4. Register MCP server for selected client(s)
+Write-Host "`n[3/5] Registering pc-control MCP server..." -ForegroundColor Yellow
+$antigravityCfg = Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json"
+$claudeCfg = Join-Path $env:APPDATA "Claude\claude_desktop_config.json"
+$cursorCfg = Join-Path $env:USERPROFILE ".cursor\mcp.json"
+
+if ($Client -in @("Antigravity", "All")) {
+    Register-McpConfig -ConfigPath $antigravityCfg -Label "Google Antigravity"
+}
+if ($Client -eq "ClaudeDesktop" -or ($Client -eq "All" -and (Test-Path (Split-Path -Parent $claudeCfg)))) {
+    Register-McpConfig -ConfigPath $claudeCfg -Label "Claude Desktop"
+}
+if ($Client -eq "Cursor" -or ($Client -eq "All" -and (Test-Path (Split-Path -Parent $cursorCfg)))) {
+    Register-McpConfig -ConfigPath $cursorCfg -Label "Cursor"
+}
+
+# 5. Install pc-control Skill (for Antigravity)
 Write-Host "`n[4/5] Installing pc-control Antigravity skill..." -ForegroundColor Yellow
-$SkillDestDir = Join-Path $GeminiConfigDir "skills\pc-control"
-New-Item -ItemType Directory -Force -Path $SkillDestDir | Out-Null
-Copy-Item -Path (Join-Path $RepoRoot "skills\pc-control\SKILL.md") -Destination (Join-Path $SkillDestDir "SKILL.md") -Force
-Write-Host "[OK] Skill installed to $SkillDestDir\SKILL.md" -ForegroundColor Green
+if ($Client -in @("Antigravity", "All")) {
+    $SkillDestDir = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-control"
+    New-Item -ItemType Directory -Force -Path $SkillDestDir | Out-Null
+    Copy-Item -Path (Join-Path $RepoRoot "skills\pc-control\SKILL.md") -Destination (Join-Path $SkillDestDir "SKILL.md") -Force
+    Write-Host "[OK] Skill installed to $SkillDestDir\SKILL.md" -ForegroundColor Green
+} else {
+    Write-Host "[SKIP] Antigravity skill skipped for -Client $Client" -ForegroundColor DarkGray
+}
 
 # 6. Create Desktop shortcut & run health check
 Write-Host "`n[5/5] Creating Desktop shortcut & verifying Companion Bar..." -ForegroundColor Yellow
@@ -111,7 +138,7 @@ if (-not $SkipShortcut) {
 & $CompVenvPy (Join-Path $CompDir "app.py") --check
 
 Write-Host "`n=== Installation Complete! ===" -ForegroundColor Cyan
-Write-Host "1. Restart or reload Antigravity so the 'pc-control' MCP server appears."
+Write-Host "1. Restart or reload your MCP client ($Client) so the 8 'pc-control' tools appear."
 Write-Host "2. Launch the floating bar via the Desktop shortcut or .\start_companion.vbs"
 Write-Host "3. Press Ctrl+Shift+Space to toggle, F2 for offline voice, Esc to emergency-stop."
 

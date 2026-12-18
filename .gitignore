@@ -18,6 +18,7 @@ logs/
 *.jsonl
 EMERGENCY_STOP.flag
 *.bak
+docs/linkedin/
 
 # OS & editor files
 .DS_Store

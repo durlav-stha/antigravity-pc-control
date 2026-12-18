@@ -2,35 +2,37 @@
 
 # Antigravity PC Control
 
-**Give Google Antigravity full voice & vision control over your Windows 11 PC — with zero external API keys.**
+**Universal Windows 11 Desktop Control MCP Server & Offline Voice Bar — give Google Antigravity, Claude Desktop, Cursor, Windsurf, or VS Code full hands & eyes on your PC with zero external API keys.**
 
 [![Platform](https://img.shields.io/badge/Windows-11-0078D6?style=flat-square&logo=windows11&logoColor=white)](https://github.com/durlav-stha/antigravity-pc-control)
-[![Python](https://img.shields.io/badge/Python-3.10--3.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/Protocol-MCP_stdio-111114?style=flat-square)](https://modelcontextprotocol.io/)
-[![Zero API Keys](https://img.shields.io/badge/External_API_Keys-None-10B981?style=flat-square)](#why-antigravity-pc-control)
+[![Clients](https://img.shields.io/badge/Works_With-Antigravity_%7C_Claude_%7C_Cursor_%7C_Windsurf-2563EB?style=flat-square)](#setup-for-any-mcp-client)
+[![Zero API Keys](https://img.shields.io/badge/External_API_Keys-None-10B981?style=flat-square)](#why-use-this)
+[![Tests](https://github.com/durlav-stha/antigravity-pc-control/actions/workflows/ci.yml/badge.svg)](https://github.com/durlav-stha/antigravity-pc-control/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-A1A1AA?style=flat-square)](LICENSE)
 
 <br />
 
-![Antigravity PC Control Floating Command Bar](docs/command-bar-preview.png)
+![Windows 11 Floating Command Bar](docs/command-bar-preview.png)
 
-*Native Windows 11 DWM rounded command bar · 100% offline Windows speech recognition · Direct Antigravity dispatch · Instant physical & UI Emergency Stop*
+*Standard MCP `stdio` server (works with any MCP client) · Native Windows 11 DWM floating command bar · 100% offline Windows speech-to-text · Hardware & UI Emergency Stop*
 
 </div>
 
 ---
 
-## Why Antigravity PC Control?
+## Why Use This?
 
-Most desktop AI agents force you to pay for separate LLM API keys, run heavy Electron wrappers, or blindly guess screen coordinates on scaled laptop displays.
+Most desktop AI agents force you to pay for separate LLM API keys, bundle 200 MB+ Electron wrappers, or miss buttons on 125%/150% DPI-scaled laptops.
 
-**Antigravity PC Control** connects **directly to your existing Google Antigravity instance** as a native **Model Context Protocol (MCP) server** paired with a lightweight, Spotlight/Raycast-style Windows 11 floating command bar:
+**Antigravity PC Control** turns **any MCP-compatible AI client** into a native Windows 11 desktop agent — with zero extra API keys:
 
-- **Zero External API Keys** — Antigravity's own model is the brain. Voice dictation runs 100% locally via Windows' built-in `.NET System.Speech` offline recognizer.
-- **UI Automation First, Vision When Needed** — Uses native Windows UI Automation (`uiautomation`) to return exact interactive element trees and physical pixel centers before falling back to numbered-badge screenshots (`mss` + `Pillow`).
-- **DPI-Locked Accuracy (`PER_MONITOR_AWARE_V2`)** — Eliminates coordinate drift on 125% / 150% / 200% scaled Windows 11 displays and multi-monitor setups.
-- **Human-in-the-Loop Safety Architecture** — Hardware `Esc` & corner failsafes, shared `EMERGENCY_STOP.flag`, `confirm=True` gates on destructive actions, shell-injection blocking, and a strict safety ceiling so the agent can **never** self-escalate permissions or clear a user-triggered stop.
-- **Featherweight Native UI** — Boots in ~200 ms using ~30 MB RAM with native Windows 11 DWM rounded corners, drop shadow, 4x-supersampled vector icons, and zero Electron bloat.
+- **Works With Any MCP Client** — Plugs straight into **Google Antigravity**, **Claude Desktop**, **Cursor**, **Windsurf**, and **VS Code Copilot** over standard MCP `stdio`.
+- **Zero External API Keys** — Your existing AI client does all the reasoning. Voice dictation runs 100% locally via Windows' built-in `.NET System.Speech` offline recognizer.
+- **UI Automation First, Vision When Needed** — Inspects the native Windows UI Automation tree (`uiautomation`) for exact control centers before falling back to numbered-badge screenshots (`mss` + `Pillow`).
+- **DPI-Locked Accuracy (`PER_MONITOR_AWARE_V2`)** — Eliminates coordinate drift on 125% / 150% / 200% scaled Windows 11 laptops and multi-monitor setups.
+- **Human-in-the-Loop Safety Architecture** — Hardware `Esc` & corner failsafes, shared `EMERGENCY_STOP.flag`, `confirm=True` gates on destructive actions, shell-injection blocking, and a strict safety ceiling so the AI can **never** self-escalate permissions or clear a user-triggered stop.
+- **Featherweight Native Floating Bar** — Boots in ~200 ms (~30 MB RAM) with native Windows 11 DWM rounded corners, drop shadow, and 4x-supersampled vector icons — zero Electron bloat.
 
 ---
 
@@ -38,9 +40,10 @@ Most desktop AI agents force you to pay for separate LLM API keys, run heavy Ele
 
 ```mermaid
 flowchart LR
-    U["You (Voice F2 / Text / Ctrl+Shift+Space)"] --> BAR["Companion Command Bar\n(Offline Windows STT + Win11 DWM UI)"]
-    BAR -- "Direct ConversationService API\n(or Clipboard + Focus fallback)" --> AGY["Google Antigravity\n(Brain & Multimodal Reasoning)"]
-    AGY -- "MCP stdio (JSON-RPC)" --> MCP["pc-control MCP Server\n(8 DPI-Aware Windows Tools)"]
+    U["You (Chat or Voice F2 / Ctrl+Shift+Space)"] --> CLIENT["Any MCP Client\n(Antigravity · Claude Desktop · Cursor · Windsurf)"]
+    U -. "Optional Offline Voice Bar" .-> BAR["Win11 DWM Command Bar\n(100% Offline System.Speech)"]
+    BAR -. "Direct API / Clipboard" .-> CLIENT
+    CLIENT -- "MCP stdio (JSON-RPC)" --> MCP["pc-control MCP Server\n(8 DPI-Aware Windows Tools)"]
     MCP --> WIN["Windows 11 Desktop\n(UIA Tree · mss · SendInput · pycaw)"]
     BAR -. "Halt / Esc / Ctrl+Shift+F12" .-> FLAG["EMERGENCY_STOP.flag\n(Hard-halts all mutations)"]
     FLAG -. "Checked before every mutation" .-> MCP
@@ -52,24 +55,114 @@ flowchart LR
 
 ### Prerequisites
 - **Windows 11** (64-bit)
-- **Google Antigravity** installed
 - **Python 3.10–3.13** (64-bit; **Python 3.12 recommended** for prebuilt `pywin32`/`pycaw` wheels)
+- Any MCP client: **Google Antigravity**, **Claude Desktop**, **Cursor**, **Windsurf**, or **VS Code**
 
 ### 1-Command Install
 
 ```powershell
 git clone https://github.com/durlav-stha/antigravity-pc-control.git
 cd antigravity-pc-control
+
+# Install for Google Antigravity + launch floating voice bar (default)
 .\install.ps1 -Launch
+
+# Or target Claude Desktop / Cursor / All detected clients automatically:
+.\install.ps1 -Client ClaudeDesktop
+.\install.ps1 -Client Cursor
+.\install.ps1 -Client All -Launch
 ```
 
 What `install.ps1` does automatically:
 1. Creates isolated `.venv` environments in `mcp_server/` and `companion/` and installs all dependencies.
-2. Backs up `~/.gemini/config/mcp_config.json` to `mcp_config.json.bak` and registers the `pc-control` MCP server (preserving all your existing MCP servers).
-3. Installs the [`pc-control` Antigravity skill](skills/pc-control/SKILL.md) to `~/.gemini/config/skills/pc-control/SKILL.md`.
+2. Safely backs up (`.bak`) and registers `pc-control` in your chosen MCP client config(s), preserving all existing MCP servers.
+3. Installs the [`pc-control` agent skill](skills/pc-control/SKILL.md) for Antigravity.
 4. Creates the **Antigravity PC Control** Desktop shortcut and runs a health check (`--check`).
 
-**Final step:** Reload or restart **Antigravity** so the 8 `pc-control` MCP tools appear, then start talking to Antigravity in chat or via **`Ctrl + Shift + Space`**!
+---
+
+## Setup for Any MCP Client
+
+If you prefer manual configuration, add this `pc-control` entry (replacing `<PATH_TO_REPO>` with your cloned folder path):
+
+<details>
+<summary><b>Google Antigravity</b> — <code>%USERPROFILE%\.gemini\config\mcp_config.json</code></summary>
+
+```json
+{
+  "mcpServers": {
+    "pc-control": {
+      "command": "<PATH_TO_REPO>\\mcp_server\\.venv\\Scripts\\python.exe",
+      "args": ["<PATH_TO_REPO>\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PC_CONTROL_SAFETY_MODE": "standard"
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Claude Desktop</b> — <code>%APPDATA%\Claude\claude_desktop_config.json</code></summary>
+
+```json
+{
+  "mcpServers": {
+    "pc-control": {
+      "command": "<PATH_TO_REPO>\\mcp_server\\.venv\\Scripts\\python.exe",
+      "args": ["<PATH_TO_REPO>\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PC_CONTROL_SAFETY_MODE": "standard"
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Cursor</b> — <code>%USERPROFILE%\.cursor\mcp.json</code></summary>
+
+```json
+{
+  "mcpServers": {
+    "pc-control": {
+      "command": "<PATH_TO_REPO>\\mcp_server\\.venv\\Scripts\\python.exe",
+      "args": ["<PATH_TO_REPO>\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PC_CONTROL_SAFETY_MODE": "standard"
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Windsurf / VS Code</b> — <code>mcp_config.json</code> or <code>.vscode/mcp.json</code></summary>
+
+```json
+{
+  "servers": {
+    "pc-control": {
+      "type": "stdio",
+      "command": "<PATH_TO_REPO>\\mcp_server\\.venv\\Scripts\\python.exe",
+      "args": ["<PATH_TO_REPO>\\mcp_server\\server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PC_CONTROL_SAFETY_MODE": "standard"
+      }
+    }
+  }
+}
+```
+</details>
+
+Reload your AI client and ask it anything: *"Tile Edge and Notepad side by side"*, *"Lower my speaker volume to 30%"*, or *"Open Settings and check my battery."*
 
 ---
 
@@ -96,9 +189,9 @@ All coordinates returned and accepted are **1:1 physical screen pixels** (`PER_M
 | :--- | :--- |
 | **`Ctrl + Shift + Space`** | Summon or hide the floating command bar from anywhere |
 | **`F2`** (or Mic button) | Start / cancel 100% offline Windows voice dictation |
-| **`Enter`** (or `↑` button) | Send command directly to Antigravity |
+| **`Enter`** (or `↑` button) | Send command to Antigravity |
 | **`↑` / `↓`** | Browse previous command history |
-| **`Ctrl + N`** (or `+ New`) | Start a fresh Antigravity PC Control conversation |
+| **`Ctrl + N`** (or `+ New`) | Start a fresh session |
 | **`Esc`** / **`Ctrl + Shift + F12`** / **`Halt`** | Immediately trip `EMERGENCY_STOP.flag` and freeze all mutating tools |
 | **`Auto`** | Toggle auto-sending dictated voice commands immediately |
 
@@ -106,10 +199,10 @@ All coordinates returned and accepted are **1:1 physical screen pixels** (`PER_M
 
 ## Safety & Security Model
 
-1. **Human-Configured Safety Ceiling (`PC_CONTROL_SAFETY_MODE`)** — Defaults to `standard` in `mcp_config.json`. Over MCP, an agent can tighten safety (e.g., `standard` → `read_only`) but can **never** escalate to `permissive`.
+1. **Human-Configured Safety Ceiling (`PC_CONTROL_SAFETY_MODE`)** — Defaults to `standard`. Over MCP, an agent can tighten safety (`standard` → `read_only`) but can **never** self-escalate to `permissive`.
 2. **Human-Only Emergency Stop Clearance** — Tripping Emergency Stop via `Halt`, `Esc`, `Ctrl+Shift+F12`, or the System Tray writes `EMERGENCY_STOP.flag`. Every mutating tool checks this flag before acting, and the agent is blocked from clearing user-triggered stops. Click **Resume** in the Companion Bar (or delete the flag file) when ready.
 3. **Multi-Layer Physical Failsafes** — Holding the physical `Esc` key or slamming your cursor into any monitor corner (`PyAutoGUI` failsafe) aborts execution immediately.
-4. **Full Audit Trail** — Every tool call (timestamp, tool, sanitized args, safety mode, status) is appended to `logs/actions.jsonl`.
+4. **Full Audit Trail** — Every tool call (timestamp, tool, sanitized args, safety mode, status) is logged to `logs/actions.jsonl`.
 
 ---
 
@@ -125,34 +218,9 @@ All coordinates returned and accepted are **1:1 physical screen pixels** (`PER_M
 
 ---
 
-## Project Structure
-
-```text
-antigravity-pc-control/
-├── mcp_server/                  # Python MCP stdio server (8 Windows tools)
-│   ├── server.py                # FastMCP entrypoint & tool registrations
-│   ├── pc_control/              # dpi, screen, uia, input_ctrl, windows, launcher, system_ctrl, safety
-│   └── tests/                   # 44 unit & live MCP stdio integration tests
-├── companion/                   # Native Win11 floating voice/hotkey bar & tray app
-│   ├── app.py                   # CustomTkinter + Win11 DWM rounded command palette
-│   ├── antigravity_bridge.py    # Direct local ConversationService + Clipboard/Focus fallback
-│   ├── speech_engine.py         # 100% offline Windows System.Speech recognizer
-│   ├── hotkeys.py               # Zero-admin Win32 RegisterHotKey manager
-│   ├── emergency_stop.py        # Shared EMERGENCY_STOP.flag & audit log contract
-│   ├── icon_gen.py              # 4x-supersampled vector glyph & .ico generator
-│   └── tests/                   # 7 automated bridge, STT, hotkey & GUI smoke tests
-├── skills/pc-control/SKILL.md   # Antigravity Observe -> Inspect UI -> Act -> Verify skill
-├── docs/command-bar-preview.png # Live UI screenshot
-├── install.ps1                  # 1-command Windows 11 setup script
-├── start_companion.vbs / .bat   # Silent & console Companion launchers
-└── LICENSE                      # MIT License
-```
-
----
-
 ## Open-Source Acknowledgments
 
-Inspired by and built on top of great open-source Windows automation work:
+Inspired by and built on top of great open-source Windows automation projects:
 - [`CursorTouch/Windows-MCP`](https://github.com/CursorTouch/Windows-MCP) — UIA-tree-first + annotated screenshot design pattern
 - [`yinkaisheng/Python-UIAutomation-for-Windows`](https://github.com/yinkaisheng/Python-UIAutomation-for-Windows) (`uiautomation`) — Fast native Windows UI Automation bindings
 - [`sohelmukadam/mcp-exe-automation`](https://github.com/sohelmukadam/mcp-exe-automation) — Interactive accessibility tree pruning pattern

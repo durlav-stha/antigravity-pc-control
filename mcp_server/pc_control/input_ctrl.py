@@ -309,7 +309,7 @@ def execute_keyboard_action(
         if norm_action == "type_text":
             if text is None or text == "":
                 raise ValueError("keyboard_action(action='type_text') requires a non-empty `text` string.")
-            pyautogui._failSafeCheck()
+            pyautogui.failSafeCheck()
             count = _send_unicode_text(text, interval=interval)
             if press_enter:
                 pyautogui.press("enter")

@@ -1,4 +1,4 @@
-"""Zero-API-Key Local Bridge from Companion Bar to Antigravity.
+"""Zero-API-Key Local Bridge from Kumari Companion Bar to Antigravity.
 
 Supports two official, sanctioned dispatch mechanisms (zero external LLM API keys):
 1. DIRECT_API Mode (when `ANTIGRAVITY_LS_ADDRESS` & `ANTIGRAVITY_CSRF_TOKEN` are set):
@@ -106,7 +106,7 @@ def copy_to_windows_clipboard(text: str) -> bool:
 
 
 class AntigravityBridge:
-    """Local zero-API-key client for dispatching PC control commands to Antigravity."""
+    """Local zero-API-key client for dispatching Kumari PC control commands to Antigravity."""
 
     def __init__(
         self,
@@ -199,12 +199,12 @@ class AntigravityBridge:
 
     @staticmethod
     def format_pc_control_prompt(user_command: str, include_skill_hint: bool = True) -> str:
-        """Format user voice/text request so Antigravity engages `pc-control` cleanly."""
+        """Format user voice/text request so Antigravity engages Kumari (`pc-control` MCP) cleanly."""
         cleaned = user_command.strip()
         if not include_skill_hint:
             return cleaned
         return (
-            f"[PC Control] Use the `pc-control` skill and MCP tools "
+            f"[Kumari · PC Control] Use the `pc-control` skill and MCP tools "
             f"(Observe -> Inspect UI -> Act -> Verify) to perform this request safely:\n{cleaned}"
         )
 
@@ -289,9 +289,9 @@ class AntigravityBridge:
             try:
                 title_snippet = cleaned[:44] + ("…" if len(cleaned) > 44 else "")
                 payload: dict[str, Any] = {
-                    "title": f"PC Control: {title_snippet}",
+                    "title": f"Kumari: {title_snippet}",
                     "model": chosen_model,
-                    "tags": ["pc-control"],
+                    "tags": ["pc-control", "kumari"],
                     "prompt": [{"text": prompt_text}],
                 }
                 if self.project_id:

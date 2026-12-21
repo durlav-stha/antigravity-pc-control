@@ -18,12 +18,12 @@ _MODE_RANK: dict[str, int] = {"read_only": 0, "standard": 1, "permissive": 2}
 VK_ESCAPE = 0x1B
 
 def _resolve_state_root() -> Path:
-    """Use repo root when running inside a source checkout; use %LOCALAPPDATA%\\antigravity-pc-control when installed via pip/uvx."""
+    """Use repo root when running inside a source checkout; use %LOCALAPPDATA%\\Kumari when installed via pip/uvx."""
     candidate = Path(__file__).resolve().parent.parent.parent
     if (candidate / "mcp_server").is_dir() or (candidate / ".git").exists():
         return candidate
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
-    return base / "antigravity-pc-control"
+    return base / "Kumari"
 
 
 PROJECT_ROOT = _resolve_state_root()

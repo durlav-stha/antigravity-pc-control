@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "antigravity-pc-control"
-version = "1.0.1"
-description = "Universal Windows 11 Desktop Control MCP Server & Offline Voice Bar for Claude Desktop, Cursor, Google Antigravity, Windsurf & VS Code — DPI-aware UI Automation, zero external API keys."
+version = "2.0.0"
+description = "Kumari — Apple Siri-style Windows 11 Desktop AI Agent, Universal MCP Server & Neural Faster-Whisper Offline Voice Bar for Antigravity, Claude Desktop, Cursor, Windsurf & VS Code."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10,<3.14"
@@ -13,6 +13,7 @@ authors = [
     { name = "Durlav", email = "sdurlav497@gmail.com" }
 ]
 keywords = [
+    "kumari",
     "mcp",
     "mcp-server",
     "model-context-protocol",
@@ -21,8 +22,13 @@ keywords = [
     "desktop-automation",
     "computer-use",
     "uiautomation",
+    "faster-whisper",
+    "offline-voice",
+    "speech-to-text",
     "claude-desktop",
     "cursor",
+    "windsurf",
+    "vscode",
     "antigravity",
     "voice-control",
     "ai-agent",
@@ -57,6 +63,9 @@ dependencies = [
 companion = [
     "customtkinter>=5.2.2",
     "pystray>=0.19.5",
+    "faster-whisper>=1.1.0",
+    "sounddevice>=0.5.0",
+    "numpy>=1.26.0",
 ]
 dev = [
     "pytest>=8.0.0",
@@ -65,6 +74,8 @@ dev = [
 ]
 
 [project.scripts]
+kumari = "companion.app:main"
+kumari-mcp = "pc_control.mcp_app:main"
 antigravity-pc-control = "pc_control.mcp_app:main"
 antigravity-pc-control-bar = "companion.app:main"
 

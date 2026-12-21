@@ -1,12 +1,12 @@
 ---
 name: pc-control
 description: >-
-  Use when the user asks to control their Windows laptop/PC: open or switch apps, click, type, press hotkeys,
-  read what is on screen, manage windows, adjust volume, or operate any desktop GUI via the `pc-control` MCP
-  server. Teaches the Observe -> Inspect UI -> Act -> Verify loop and safety rules.
+  Use when the user asks to control their Windows laptop/PC via Kumari (`pc-control` MCP): open or switch apps,
+  click, type, press hotkeys, read what is on screen, manage windows, adjust volume, or operate any desktop GUI.
+  Teaches the Observe -> Inspect UI -> Act -> Verify loop and safety rules.
 ---
 
-# PC Control (Windows desktop via `pc-control` MCP)
+# Kumari — PC Control (Windows 11 desktop via `pc-control` MCP)
 
 Tools: `take_screenshot`, `inspect_ui`, `mouse_action`, `keyboard_action`, `window_manage`, `launch_app`,
 `system_control`, `safety_control`. All coordinates are **physical pixels** (DPI-aware), 1:1 with `inspect_ui` centers.
@@ -20,7 +20,7 @@ Tools: `take_screenshot`, `inspect_ui`, `mouse_action`, `keyboard_action`, `wind
 
 ## Safety rules
 
-- **Emergency stop**: if any tool reports an emergency stop (`EMERGENCY_STOP.flag`, set by the Companion bar's Halt button / Esc / Ctrl+Shift+F12), **stop immediately**, do not retry or clear it yourself. Tell the user and wait for them to resume.
+- **Emergency stop**: if any tool reports an emergency stop (`EMERGENCY_STOP.flag`, set by Kumari's Halt button / Esc / Ctrl+Shift+F12), **stop immediately**, do not retry or clear it yourself. Tell the user and wait for them to resume.
 - Safety mode defaults to `standard`: destructive actions (`window_manage close`, `lock_screen`, `alt+f4`, `ctrl+w`, `win+r`, `shift+delete`) need `confirm=true`. **Only pass `confirm=true` after the user explicitly approved that specific action.**
 - Never use `safety_control` to escalate safety mode above the user's configured ceiling or clear a user-triggered emergency stop.
 - Never type passwords, payment details, or 2FA codes; ask the user to do it. Don't read or exfiltrate sensitive on-screen content (banking, password managers, private messages) beyond what the task needs.

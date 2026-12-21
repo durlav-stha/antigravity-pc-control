@@ -1,7 +1,8 @@
-"""Universal Windows 11 Desktop Control MCP Server (stdio transport).
+"""Kumari (`pc-control` MCP) — Universal Windows 11 Desktop Control MCP Server (stdio transport).
 
 CLI Entrypoints:
-    uvx antigravity-pc-control
+    kumari-mcp
+    uvx --from git+https://github.com/durlav-stha/antigravity-pc-control kumari-mcp
     python -m pc_control.mcp_app
     python mcp_server/server.py
 """
@@ -53,7 +54,7 @@ from pc_control.windows import manage_window  # noqa: E402
 mcp = FastMCP(
     "pc-control",
     instructions=(
-        "DPI-aware Windows 11 desktop control MCP server. "
+        "Kumari (pc-control MCP) — DPI-aware Windows 11 desktop control MCP server. "
         "Follow Observe (window_manage/system_control) -> Inspect UI (inspect_ui or take_screenshot) "
         "-> Act (mouse_action/keyboard_action) -> Verify. "
         "All coordinates are 1:1 physical screen pixels. Sensitive actions require confirm=True in standard mode."
@@ -558,13 +559,13 @@ def safety_control(
 
 
 def main() -> None:
-    """Run the MCP server over stdio transport ( supports `--version` / `--help` for uvx verification )."""
+    """Run the Kumari (`pc-control`) MCP server over stdio transport (supports `--version` / `--help`)."""
     if "--version" in sys.argv:
-        print("antigravity-pc-control 1.0.1")
+        print("kumari-mcp 2.0.0 (antigravity-pc-control)")
         return
     if "--help" in sys.argv or "-h" in sys.argv:
-        print("antigravity-pc-control — Universal Windows 11 Desktop Control MCP Server (stdio)")
-        print("Usage: antigravity-pc-control  (starts JSON-RPC MCP server over stdio)")
+        print("Kumari (`pc-control` MCP) — Universal Windows 11 Desktop Control MCP Server (stdio)")
+        print("Usage: kumari-mcp  (or: antigravity-pc-control; starts JSON-RPC MCP server over stdio)")
         return
     mcp.run(transport="stdio")
 

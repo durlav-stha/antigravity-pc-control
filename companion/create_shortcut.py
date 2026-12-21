@@ -1,4 +1,4 @@
-"""Create the Windows Desktop Shortcut (`Antigravity PC Control.lnk`)."""
+"""Create the Windows Desktop Shortcut (`Kumari.lnk`) and clean up the legacy shortcut."""
 
 from __future__ import annotations
 
@@ -15,22 +15,31 @@ CREATE_NO_WINDOW = 0x08000000
 
 
 def create_desktop_shortcut() -> Path:
-    """Create `Antigravity PC Control.lnk` on the active Windows Desktop."""
+    """Create `Kumari.lnk` on the active Windows Desktop pointing to `start_kumari.vbs`."""
     project_root = Path(__file__).resolve().parent.parent
-    vbs_launcher = project_root / "start_companion.vbs"
+    vbs_launcher = project_root / "start_kumari.vbs"
+    if not vbs_launcher.exists():
+        vbs_launcher = project_root / "start_companion.vbs"
     ico_path = ensure_ico_file()
 
     ps_script = f"""
 $ErrorActionPreference = 'Stop'
 $wsh = New-Object -ComObject WScript.Shell
 $desktopDir = $wsh.SpecialFolders('Desktop')
-$lnkPath = Join-Path $desktopDir 'Antigravity PC Control.lnk'
+
+# Remove legacy Antigravity PC Control shortcut so only one clean Kumari shortcut exists
+$legacyLnk = Join-Path $desktopDir 'Antigravity PC Control.lnk'
+if (Test-Path $legacyLnk) {{
+    Remove-Item -Path $legacyLnk -Force
+}}
+
+$lnkPath = Join-Path $desktopDir 'Kumari.lnk'
 $sc = $wsh.CreateShortcut($lnkPath)
 $sc.TargetPath = "$env:SystemRoot\\System32\\wscript.exe"
 $sc.Arguments = '"{vbs_launcher}"'
 $sc.WorkingDirectory = '{project_root}'
 $sc.IconLocation = '{ico_path},0'
-$sc.Description = 'Antigravity PC Control — Voice & Hotkey Command Bar (Ctrl+Shift+Space)'
+$sc.Description = 'Kumari — Siri Aura Voice & Desktop AI Command Bar (Ctrl+Shift+Space)'
 $sc.WindowStyle = 1
 $sc.Save()
 Write-Output $lnkPath

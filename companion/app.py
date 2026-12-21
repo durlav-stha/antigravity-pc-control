@@ -1,11 +1,12 @@
-"""Antigravity PC Control — Precision Floating Command Bar & System Tray Companion.
+"""Kumari — Apple Intelligence Siri Aura & Offline Neural Voice Bar for Windows 11.
 
-Design Philosophy (Raycast / Linear / Spotlight Aesthetic):
-- Native Windows 11 DWM hardware-rounded corners, drop shadow, and 1px hairline border.
-- Pure neutral carbon-obsidian palette (zero neon clutter, zero emojis anywhere).
-- 4x-supersampled anti-aliased vector iconography + Segoe UI Variable & Cascadia Mono.
-- Two-tier Spotlight/Raycast layout: borderless command stage + recessed precision footer.
-- Reactive ivory submit pill, in-place Halt/Resume safety state, and tactile keycap hints.
+Design Philosophy (Sacred Kumari Palette x Apple Intelligence Siri):
+- Native Windows 11 DWM hardware-rounded corners, OS elevation shadow & borderless edge.
+- Flowing 24-frame Siri perimeter aura cycling through Sindoor Crimson (#E11D48),
+  Kumkum Vermilion (#F97316), Temple Gold (#FACC15), Lotus Rose (#FB7185),
+  and Royal Ruby (#9F1239) around warm velvet-obsidian glass (#11090D / #0B0609).
+- Live audio-reactive Apple Siri x Kumari orb with centered sacred Agni Chakshu spark.
+- Zero emojis anywhere, zero external API keys, CPU-light (<2% CPU).
 """
 
 from __future__ import annotations
@@ -14,8 +15,11 @@ import argparse
 import ctypes
 from ctypes import wintypes
 import json
+import math
 import sys
 import threading
+import time
+import tkinter as tk
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -37,6 +41,7 @@ if __package__ is None or __package__ == "":
 
 import customtkinter as ctk  # noqa: E402
 import pystray  # noqa: E402
+from PIL import ImageTk  # noqa: E402
 
 from companion.antigravity_bridge import AntigravityBridge, BridgeStatus  # noqa: E402
 from companion.emergency_stop import (  # noqa: E402
@@ -50,7 +55,6 @@ from companion.hotkeys import GlobalHotkeyManager  # noqa: E402
 from companion.icon_gen import (  # noqa: E402
     create_badge_image,
     draw_arrow_up_glyph,
-    draw_brand_glyph,
     draw_mic_glyph,
     draw_play_glyph,
     draw_plus_glyph,
@@ -59,9 +63,10 @@ from companion.icon_gen import (  # noqa: E402
     draw_waveform_glyph,
     ensure_ico_file,
 )
+from companion.kumari_visuals import KumariAuraCache, render_siri_orb  # noqa: E402
 from companion.speech_engine import LocalSpeechEngine  # noqa: E402
 
-SINGLE_INSTANCE_EVENT_NAME = r"Local\AntigravityPCControlCompanionSummon_v1"
+SINGLE_INSTANCE_EVENT_NAME = r"Local\KumariVoiceCommandBarSummon_v2"
 ERROR_ALREADY_EXISTS = 183
 WAIT_OBJECT_0 = 0x00000000
 
@@ -70,57 +75,53 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWA_BORDER_COLOR = 34
 DWMWCP_ROUND = 2
+DWMWA_COLOR_NONE = 0xFFFFFFFE
 
-
-# Semantic Design System Tokens (Neutral Obsidian / Carbon Zinc — 95% Monochrome)
+# Sacred Kumari x Velvet Obsidian Design Tokens
 THEME = {
-    "bg_shell": "#121216",
-    "bg_footer": "#0C0C0F",
-    "divider": "#202027",
-    "pill_bg": "#1B1B22",
-    "pill_hover": "#262630",
-    "pill_active_bg": "#272732",
-    "pill_border": "#2C2C36",
-    "keycap_bg": "#16161C",
-    "keycap_border": "#262630",
-    "text_primary": "#F4F4F6",
-    "text_secondary": "#A1A1AE",
-    "text_muted": "#6E6E7C",
-    "placeholder": "#6E6E7C",
-    # Reactive Primary CTA (Linear / OpenAI monochrome ivory pill)
-    "cta_ready_bg": "#F4F4F6",
-    "cta_ready_hover": "#FFFFFF",
-    "cta_idle_bg": "#1E1E26",
-    "cta_idle_hover": "#282832",
-    # Semantic Micro-Accents
-    "rec_bg": "#2A1216",
-    "rec_hover": "#3B161C",
-    "rec_border": "#7F1D1D",
-    "halt_bg": "#1D1316",
-    "halt_hover": "#3B151A",
-    "halt_border": "#451E24",
-    "halt_text": "#FCA5A5",
+    "bg_shell": "#11090D",
+    "bg_footer": "#0B0609",
+    "divider": "#2C151D",
+    "pill_bg": "#1F1117",
+    "pill_hover": "#2E1821",
+    "pill_active_bg": "#321A24",
+    "pill_border": "#3A1F28",
+    "keycap_bg": "#170C11",
+    "keycap_border": "#2E1922",
+    "text_primary": "#FAF5F7",
+    "text_secondary": "#C4AFB7",
+    "text_muted": "#8A757D",
+    "placeholder": "#8A757D",
+    # Reactive Temple-Gold / Warm-Ivory submit pill
+    "cta_ready_bg": "#FDE68A",
+    "cta_ready_hover": "#FEF3C7",
+    "cta_idle_bg": "#211319",
+    "cta_idle_hover": "#2F1B23",
+    # Semantic accents
+    "rec_bg": "#331018",
+    "rec_hover": "#461520",
+    "rec_border": "#E11D48",
+    "transcribe_bg": "#2C1F0E",
+    "transcribe_border": "#FACC15",
+    "halt_bg": "#201016",
+    "halt_hover": "#3D151E",
+    "halt_border": "#4C1D28",
+    "halt_text": "#FDA4AF",
     "resume_bg": "#0F241C",
     "resume_hover": "#14382A",
     "resume_border": "#166534",
     "resume_text": "#6EE7B7",
-    # Win32 BGR COLORREF values (0x00BBGGRR) for native 1px DWM rim border
-    "dwm_border_normal": 0x00443A3A,  # RGB(58, 58, 68) — crisp floating rim over dark apps
-    "dwm_border_halted": 0x002626DC,  # RGB(220, 38, 38)
+    # Win32 BGR COLORREF values
+    "dwm_border_normal": DWMWA_COLOR_NONE,  # Let Kumari's glowing Siri rim define the edge
+    "dwm_border_halted": 0x002626DC,        # RGB(220, 38, 38) crisp ruby warning border
 }
-
-
-def _pick_font(candidates: tuple[str, ...], fallback: str = "Segoe UI") -> str:
-    """Pick the highest-craft installed Windows 11 font family."""
-    return candidates[0] if candidates else fallback
-
 
 UI_FONT = "Segoe UI Variable Text"
 MONO_FONT = "Cascadia Mono"
 
 
 def signal_existing_instance_or_acquire() -> tuple[bool, Optional[int]]:
-    """If an instance is already running, signal it to pop up and return (False, None)."""
+    """If a Kumari instance is already running, signal it to summon and return (False, None)."""
     kernel32 = ctypes.windll.kernel32
     handle = kernel32.CreateEventW(None, False, False, SINGLE_INSTANCE_EVENT_NAME)
     if not handle:
@@ -134,7 +135,7 @@ def signal_existing_instance_or_acquire() -> tuple[bool, Optional[int]]:
 
 
 def _apply_win11_dwm_styling(widget: ctk.CTk, border_colorref: int) -> None:
-    """Enable native Windows 11 hardware rounded corners, OS elevation shadow, and 1px border."""
+    """Enable native Windows 11 hardware rounded corners, OS elevation shadow, and dark mode."""
     try:
         raw_hwnd = widget.winfo_id()
         parent_hwnd = ctypes.windll.user32.GetParent(raw_hwnd)
@@ -158,17 +159,26 @@ def _apply_win11_dwm_styling(widget: ctk.CTk, border_colorref: int) -> None:
         pass
 
 
-class CompanionCommandBar:
-    """Raycast / Spotlight-grade floating command palette & system tray controller."""
+def _format_ready_status(speech: Any) -> str:
+    """Return a concise, accurate status label for the active offline voice backend."""
+    backend = str(getattr(speech, "backend_name", "") or "").lower()
+    if "whisper" in backend:
+        return "Ready · Whisper Neural"
+    return "Ready · Offline voice"
 
-    BAR_WIDTH = 680
-    BAR_HEIGHT = 104
+
+class CompanionCommandBar:
+    """Kumari — Apple Intelligence Siri Aura Floating Capsule & System Tray Controller."""
+
+    BAR_WIDTH = 700
+    BAR_HEIGHT = 112
+    FOOTER_HEIGHT = 40
 
     def __init__(self, start_minimized: bool = False, smoke_ui_ms: Optional[int] = None) -> None:
         ctk.set_appearance_mode("dark")
 
         self.root = ctk.CTk()
-        self.root.title("Antigravity")
+        self.root.title("Kumari")
         self.root.configure(fg_color=THEME["bg_shell"])
         self.root.resizable(False, False)
         self.root.overrideredirect(True)
@@ -182,6 +192,7 @@ class CompanionCommandBar:
 
         self._drag_x = 0
         self._drag_y = 0
+        self._orb_press_pos: Optional[tuple[int, int]] = None
         self._visible = True
         self._quitting = False
         self._auto_send_voice = False
@@ -191,8 +202,46 @@ class CompanionCommandBar:
         self._smoke_ui_ms = smoke_ui_ms
         self._event_handle: Optional[int] = None
 
+        # Animation state (Siri aura + audio-reactive orb)
+        self._aura_state = "idle"  # "idle" | "listening" | "transcribing" | "halted"
+        self._aura_frame_idx = 0
+        self._aura_phase_acc = 0.0
+        self._orb_phase = 0.0
+        self._current_rms = 0.0
+        self._display_rms = 0.0
+        self._current_orb_tk: Optional[ImageTk.PhotoImage] = None
+        self._last_anim_ts = time.perf_counter()
+        self._anim_job: Optional[str] = None
+
         self.bridge = AntigravityBridge()
         self.bridge_status: BridgeStatus = self.bridge.check_connectivity()
+
+        self._position_top_center()
+        self.root.update_idletasks()
+
+        # Detect exact CTK DPI scaling for razor-sharp 1:1 physical canvas graphics
+        try:
+            self._scale = float(ctk.ScalingTracker.get_window_scaling(self.root)) or 1.0
+        except Exception:
+            self._scale = 1.0
+        self._phys_w = max(1, int(round(self.BAR_WIDTH * self._scale)))
+        self._phys_h = max(1, int(round(self.BAR_HEIGHT * self._scale)))
+        self._footer_phys_h = max(1, int(round(self.FOOTER_HEIGHT * self._scale)))
+        self._orb_phys_size = max(24, int(round(36 * self._scale)))
+        self._orb_cx = int(round(38 * self._scale))
+        self._orb_cy = int(round(36 * self._scale))
+
+        # Pre-cache 24-frame Kumari Siri aura loops once at startup (<2% CPU during playback)
+        corner_phys = max(8, int(round(8.5 * self._scale)))
+        self.aura_cache = KumariAuraCache(
+            width=self._phys_w,
+            height=self._phys_h,
+            footer_height=self._footer_phys_h,
+            corner_radius=corner_phys,
+            scale=self._scale,
+            frame_count=24,
+        )
+        self.aura_cache.build_tk_images()
 
         self._init_vector_icons()
 
@@ -205,17 +254,17 @@ class CompanionCommandBar:
         )
         self.tray_icon: Optional[pystray.Icon] = None
 
-        self._position_top_center()
         self._build_ui()
         self._bind_shortcuts()
 
-        # Apply native Windows 11 DWM rounded corners, drop shadow & 1px border
+        # Apply native Windows 11 DWM rounded corners, drop shadow & borderless dark mode
         self.root.update_idletasks()
         _apply_win11_dwm_styling(self.root, THEME["dwm_border_normal"])
 
         self._refresh_stop_ui()
         self._refresh_bridge_badge()
         self._sync_submit_pill_state()
+        self._render_aura_and_orb(force=True)
 
         # Start background services
         self.hotkeys.start(timeout=1.5)
@@ -226,6 +275,7 @@ class CompanionCommandBar:
         if start_minimized and not smoke_ui_ms:
             self.hide_bar()
 
+        self._schedule_next_anim_tick()
         self.root.after(1200, self._periodic_poll)
 
         if self._smoke_ui_ms is not None:
@@ -236,41 +286,39 @@ class CompanionCommandBar:
             return
         try:
             self.root.after(0, fn)
-        except RuntimeError:
+        except (RuntimeError, tk.TclError):
             pass
 
     def _init_vector_icons(self) -> None:
         """Pre-render 4x-supersampled anti-aliased vector icons for crisp HiDPI rendering."""
-        self.ic_brand = ctk.CTkImage(
-            dark_image=draw_brand_glyph(20, (236, 236, 242, 255)), size=(18, 18)
-        )
         self.ic_mic = ctk.CTkImage(
-            dark_image=draw_mic_glyph(18, (204, 204, 214, 255)), size=(16, 16)
+            dark_image=draw_mic_glyph(18, (232, 214, 222, 255)), size=(16, 16)
         )
         self.ic_wave = ctk.CTkImage(
-            dark_image=draw_waveform_glyph(18, (252, 165, 165, 255)), size=(16, 16)
+            dark_image=draw_waveform_glyph(18, (253, 224, 71, 255)), size=(16, 16)
         )
         self.ic_send_ready = ctk.CTkImage(
-            dark_image=draw_arrow_up_glyph(16, (11, 11, 14, 255)), size=(15, 15)
+            dark_image=draw_arrow_up_glyph(16, (20, 6, 10, 255)), size=(15, 15)
         )
         self.ic_send_idle = ctk.CTkImage(
-            dark_image=draw_arrow_up_glyph(16, (110, 110, 122, 255)), size=(15, 15)
+            dark_image=draw_arrow_up_glyph(16, (138, 117, 125, 255)), size=(15, 15)
         )
         self.ic_stop_sq = ctk.CTkImage(
-            dark_image=draw_stop_square_glyph(12, (248, 113, 113, 255)), size=(10, 10)
+            dark_image=draw_stop_square_glyph(12, (251, 113, 133, 255)), size=(10, 10)
         )
         self.ic_resume_play = ctk.CTkImage(
             dark_image=draw_play_glyph(12, (110, 231, 183, 255)), size=(10, 10)
         )
         self.ic_plus = ctk.CTkImage(
-            dark_image=draw_plus_glyph(12, (158, 158, 169, 255)), size=(11, 11)
+            dark_image=draw_plus_glyph(12, (196, 175, 183, 255)), size=(11, 11)
         )
         self.dots = {
             "emerald": ctk.CTkImage(dark_image=draw_status_dot(8, (16, 185, 129, 255)), size=(7, 7)),
-            "sky": ctk.CTkImage(dark_image=draw_status_dot(8, (228, 228, 235, 255)), size=(7, 7)),
-            "amber": ctk.CTkImage(dark_image=draw_status_dot(8, (245, 158, 11, 255)), size=(7, 7)),
-            "crimson": ctk.CTkImage(dark_image=draw_status_dot(8, (239, 68, 68, 255)), size=(7, 7)),
-            "muted": ctk.CTkImage(dark_image=draw_status_dot(8, (113, 113, 122, 255)), size=(7, 7)),
+            "gold": ctk.CTkImage(dark_image=draw_status_dot(8, (250, 204, 21, 255)), size=(7, 7)),
+            "sky": ctk.CTkImage(dark_image=draw_status_dot(8, (253, 230, 138, 255)), size=(7, 7)),
+            "amber": ctk.CTkImage(dark_image=draw_status_dot(8, (249, 115, 22, 255)), size=(7, 7)),
+            "crimson": ctk.CTkImage(dark_image=draw_status_dot(8, (225, 29, 72, 255)), size=(7, 7)),
+            "muted": ctk.CTkImage(dark_image=draw_status_dot(8, (138, 117, 125, 255)), size=(7, 7)),
         }
 
     def attach_single_instance_watcher(self, event_handle: Optional[int]) -> None:
@@ -298,133 +346,130 @@ class CompanionCommandBar:
         sh = ctypes.windll.user32.GetSystemMetrics(1) or self.root.winfo_screenheight()
         phys_w = int(self.BAR_WIDTH * scale)
         x = max(24, (sw - phys_w) // 2)
-        # Spotlight / Raycast upper-third optical anchor (~16% from top)
         y = max(64, int(sh * 0.16))
         self.root.geometry(f"{self.BAR_WIDTH}x{self.BAR_HEIGHT}+{x}+{y}")
 
+    def _s(self, logical_px: float) -> int:
+        """Convert logical UI coordinate to physical canvas pixel coordinate."""
+        return int(round(logical_px * self._scale))
+
     def _build_ui(self) -> None:
-        # Edge-to-edge shell (DWM provides the native Win11 rounded corners, shadow & 1px border)
-        self.shell = ctk.CTkFrame(
+        # Full-bleed tk.Canvas rendering the animated Kumari Siri Aura backdrop & glowing orb
+        self.canvas = tk.Canvas(
             self.root,
-            fg_color=THEME["bg_shell"],
+            width=self._phys_w,
+            height=self._phys_h,
+            bg=THEME["bg_shell"],
+            highlightthickness=0,
+            bd=0,
+        )
+        self.canvas.pack(fill="both", expand=True)
+
+        initial_aura = self.aura_cache.get_tk_frame("idle", 0)
+        self._aura_item = self.canvas.create_image(0, 0, anchor="nw", image=initial_aura)
+
+        # Seamless floating Kumari Siri Orb directly on canvas (no clipping box!)
+        orb_pil = render_siri_orb(0.0, 0.0, "idle", size=self._orb_phys_size)
+        self._current_orb_tk = ImageTk.PhotoImage(orb_pil)
+        self._orb_item = self.canvas.create_image(
+            self._orb_cx, self._orb_cy, anchor="center", image=self._current_orb_tk
+        )
+
+        # ── Tier 1: Command Stage Controls (optical center y = 36) ──
+        stage_cy = self._s(36)
+
+        self.cmd_entry = ctk.CTkEntry(
+            self.canvas,
+            width=516,
+            height=34,
             corner_radius=0,
             border_width=0,
-        )
-        self.shell.pack(fill="both", expand=True)
-
-        # ── Tier 1: Spotlight / Raycast Command Stage (64px, dead-center optical alignment) ──
-        self.stage = ctk.CTkFrame(
-            self.shell,
             fg_color=THEME["bg_shell"],
-            height=64,
-            corner_radius=0,
+            bg_color=THEME["bg_shell"],
+            text_color=THEME["text_primary"],
+            placeholder_text_color=THEME["placeholder"],
+            font=ctk.CTkFont(family=UI_FONT, size=15),
+            placeholder_text="Ask Kumari anything…",
         )
-        self.stage.pack(fill="x", padx=18)
-        self.stage.pack_propagate(False)
-
-        self.stage_row = ctk.CTkFrame(self.stage, fg_color="transparent")
-        self.stage_row.pack(fill="x", expand=True)
-
-        # Left minimal geometric brand anchor (draggable)
-        self.brand_lbl = ctk.CTkLabel(
-            self.stage_row,
-            text="",
-            image=self.ic_brand,
-            width=24,
-            height=34,
+        self.canvas.create_window(
+            self._s(68), stage_cy, window=self.cmd_entry, anchor="w"
         )
-        self.brand_lbl.pack(side="left", padx=(0, 12))
-
-        # Right-side action cluster inside stage (packed right-to-left so entry fills middle)
-        self.send_btn = ctk.CTkButton(
-            self.stage_row,
-            text="",
-            image=self.ic_send_idle,
-            width=34,
-            height=34,
-            corner_radius=9,
-            fg_color=THEME["cta_idle_bg"],
-            hover_color=THEME["cta_idle_hover"],
-            border_width=0,
-            command=self.submit_command,
-        )
-        self.send_btn.pack(side="right", padx=(6, 0))
+        self.cmd_entry.bind("<KeyRelease>", self._on_entry_changed)
 
         self.mic_btn = ctk.CTkButton(
-            self.stage_row,
+            self.canvas,
             text="",
             image=self.ic_mic,
-            width=34,
-            height=34,
-            corner_radius=9,
+            width=36,
+            height=36,
+            corner_radius=10,
             fg_color=THEME["pill_bg"],
             hover_color=THEME["pill_hover"],
+            bg_color=THEME["bg_shell"],
             border_color=THEME["pill_border"],
             border_width=1,
             command=self.toggle_voice_capture,
         )
-        self.mic_btn.pack(side="right", padx=(6, 0))
+        self.canvas.create_window(
+            self._s(620), stage_cy, window=self.mic_btn, anchor="center"
+        )
 
-        # Seamless borderless command input
-        self.cmd_entry = ctk.CTkEntry(
-            self.stage_row,
-            height=34,
-            corner_radius=0,
+        self.send_btn = ctk.CTkButton(
+            self.canvas,
+            text="",
+            image=self.ic_send_idle,
+            width=36,
+            height=36,
+            corner_radius=10,
+            fg_color=THEME["cta_idle_bg"],
+            hover_color=THEME["cta_idle_hover"],
+            bg_color=THEME["bg_shell"],
             border_width=0,
-            fg_color=THEME["bg_shell"],
-            text_color=THEME["text_primary"],
-            placeholder_text_color=THEME["placeholder"],
-            font=ctk.CTkFont(family=UI_FONT, size=15),
-            placeholder_text="Ask Antigravity to control your PC…",
+            command=self.submit_command,
         )
-        self.cmd_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        self.cmd_entry.bind("<KeyRelease>", self._on_entry_changed)
-
-        # ── 1px Precision Hairline Divider ──
-        self.divider = ctk.CTkFrame(
-            self.shell,
-            fg_color=THEME["divider"],
-            height=1,
-            corner_radius=0,
+        self.canvas.create_window(
+            self._s(664), stage_cy, window=self.send_btn, anchor="center"
         )
-        self.divider.pack(fill="x")
 
-        # ── Tier 2: Recessed Precision Status & Action Footer (39px) ──
-        self.footer = ctk.CTkFrame(
-            self.shell,
+        # ── Tier 2: Whisper-Quiet Precision Footer (optical center y = 92) ──
+        footer_cy = self._s(92)
+
+        self.footer_left = ctk.CTkFrame(
+            self.canvas,
             fg_color=THEME["bg_footer"],
-            height=39,
+            bg_color=THEME["bg_footer"],
             corner_radius=0,
+            height=26,
         )
-        self.footer.pack(fill="both", expand=True)
-        self.footer.pack_propagate(False)
+        self.canvas.create_window(
+            self._s(18), footer_cy, window=self.footer_left, anchor="w"
+        )
 
-        self.footer_inner = ctk.CTkFrame(self.footer, fg_color="transparent")
-        self.footer_inner.pack(fill="both", expand=True, padx=18)
-
-        # Left: 7px anti-aliased status dot + calm human status + connection pill
         self.status_dot_lbl = ctk.CTkLabel(
-            self.footer_inner,
+            self.footer_left,
             text="",
             image=self.dots["muted"],
             width=10,
+            fg_color=THEME["bg_footer"],
         )
         self.status_dot_lbl.pack(side="left", padx=(0, 7))
 
         self.status_lbl = ctk.CTkLabel(
-            self.footer_inner,
+            self.footer_left,
             text="Starting voice…",
             font=ctk.CTkFont(family=UI_FONT, size=11),
             text_color=THEME["text_secondary"],
+            fg_color=THEME["bg_footer"],
             anchor="w",
         )
         self.status_lbl.pack(side="left", padx=(0, 8))
 
         self.mode_badge = ctk.CTkLabel(
-            self.footer_inner,
+            self.footer_left,
             text="Direct",
             font=ctk.CTkFont(family=MONO_FONT, size=10),
             fg_color=THEME["keycap_bg"],
+            bg_color=THEME["bg_footer"],
             text_color=THEME["text_muted"],
             corner_radius=5,
             padx=7,
@@ -433,27 +478,38 @@ class CompanionCommandBar:
         )
         self.mode_badge.pack(side="left")
 
-        # Right-side disciplined Raycast action bar (clean spacing, zero clutter)
+        # Right-side action cluster inside footer
+        self.footer_right = ctk.CTkFrame(
+            self.canvas,
+            fg_color=THEME["bg_footer"],
+            bg_color=THEME["bg_footer"],
+            corner_radius=0,
+            height=26,
+        )
+        self.canvas.create_window(
+            self._s(self.BAR_WIDTH - 18), footer_cy, window=self.footer_right, anchor="e"
+        )
+
         self.hide_btn = ctk.CTkButton(
-            self.footer_inner,
+            self.footer_right,
             text="Hide",
-            width=40,
+            width=38,
             height=22,
             corner_radius=6,
             font=ctk.CTkFont(family=UI_FONT, size=11),
             fg_color="transparent",
             hover_color=THEME["pill_bg"],
+            bg_color=THEME["bg_footer"],
             text_color=THEME["text_muted"],
             command=self.hide_bar,
         )
-        self.hide_btn.pack(side="right", padx=(6, 0))
+        self.hide_btn.pack(side="right", padx=(5, 0))
 
-        # In-place Halt / Resume safety button + paired Esc keycap
-        self.esc_keycap = self._make_keycap(self.footer_inner, "Esc")
+        self.esc_keycap = self._make_keycap(self.footer_right, "Esc")
         self.esc_keycap.pack(side="right", padx=(4, 2))
 
         self.safety_btn = ctk.CTkButton(
-            self.footer_inner,
+            self.footer_right,
             text="Halt",
             image=self.ic_stop_sq,
             compound="left",
@@ -463,38 +519,41 @@ class CompanionCommandBar:
             font=ctk.CTkFont(family=UI_FONT, size=11, weight="bold"),
             fg_color=THEME["halt_bg"],
             hover_color=THEME["halt_hover"],
+            bg_color=THEME["bg_footer"],
             border_color=THEME["halt_border"],
             border_width=1,
             text_color=THEME["halt_text"],
             command=self._on_safety_btn_clicked,
         )
-        self.safety_btn.pack(side="right", padx=(8, 0))
+        self.safety_btn.pack(side="right", padx=(6, 0))
 
         self.new_chat_btn = ctk.CTkButton(
-            self.footer_inner,
+            self.footer_right,
             text="New",
             image=self.ic_plus,
             compound="left",
-            width=50,
+            width=48,
             height=22,
             corner_radius=6,
             font=ctk.CTkFont(family=UI_FONT, size=11),
             fg_color="transparent",
             hover_color=THEME["pill_bg"],
+            bg_color=THEME["bg_footer"],
             text_color=THEME["text_secondary"],
             command=self._on_new_chat,
         )
         self.new_chat_btn.pack(side="right", padx=(4, 0))
 
         self.auto_btn = ctk.CTkButton(
-            self.footer_inner,
+            self.footer_right,
             text="Auto",
-            width=44,
+            width=42,
             height=22,
             corner_radius=6,
             font=ctk.CTkFont(family=UI_FONT, size=11),
             fg_color="transparent",
             hover_color=THEME["pill_bg"],
+            bg_color=THEME["bg_footer"],
             border_color=THEME["keycap_border"],
             border_width=0,
             text_color=THEME["text_muted"],
@@ -502,29 +561,26 @@ class CompanionCommandBar:
         )
         self.auto_btn.pack(side="right", padx=(4, 0))
 
-        self.f2_keycap = self._make_keycap(self.footer_inner, "F2 Voice")
+        self.f2_keycap = self._make_keycap(self.footer_right, "F2 Voice")
         self.f2_keycap.pack(side="right", padx=(0, 4))
 
-        # Drag window smoothly from brand icon, stage padding, or footer strip
-        for drag_widget in (
-            self.stage,
-            self.stage_row,
-            self.brand_lbl,
-            self.footer,
-            self.footer_inner,
-            self.status_lbl,
-            self.status_dot_lbl,
-        ):
+        # Bind canvas drag + clickable Siri orb (short click toggles voice, drag moves window)
+        self.canvas.bind("<ButtonPress-1>", self._on_canvas_press)
+        self.canvas.bind("<B1-Motion>", self._on_drag)
+        self.canvas.bind("<ButtonRelease-1>", self._on_canvas_release)
+
+        for drag_widget in (self.footer_left, self.status_lbl, self.status_dot_lbl, self.footer_right):
             drag_widget.bind("<ButtonPress-1>", self._start_drag)
             drag_widget.bind("<B1-Motion>", self._on_drag)
 
     def _make_keycap(self, parent: Any, label: str) -> ctk.CTkLabel:
-        """Create a tactile monochrome keycap pill (Raycast / Linear footer style)."""
+        """Create a tactile velvet-obsidian keycap pill."""
         return ctk.CTkLabel(
             parent,
             text=label,
             font=ctk.CTkFont(family=MONO_FONT, size=10),
             fg_color=THEME["keycap_bg"],
+            bg_color=THEME["bg_footer"],
             text_color=THEME["text_muted"],
             corner_radius=5,
             padx=6,
@@ -532,11 +588,31 @@ class CompanionCommandBar:
             height=19,
         )
 
+    def _is_over_orb(self, x: int, y: int) -> bool:
+        dx = x - self._orb_cx
+        dy = y - self._orb_cy
+        hit_r = self._orb_phys_size * 0.62
+        return (dx * dx + dy * dy) <= (hit_r * hit_r)
+
+    def _on_canvas_press(self, event: Any) -> None:
+        self._start_drag(event)
+        if self._is_over_orb(event.x, event.y):
+            self._orb_press_pos = (event.x_root, event.y_root)
+        else:
+            self._orb_press_pos = None
+
+    def _on_canvas_release(self, event: Any) -> None:
+        if self._orb_press_pos is not None:
+            px, py = self._orb_press_pos
+            self._orb_press_pos = None
+            if abs(event.x_root - px) <= 5 and abs(event.y_root - py) <= 5:
+                self.toggle_voice_capture()
+
     def _bind_shortcuts(self) -> None:
         self.cmd_entry.bind("<Return>", lambda _e: self.submit_command())
         self.cmd_entry.bind("<Up>", self._history_prev)
         self.cmd_entry.bind("<Down>", self._history_next)
-        self.root.bind("<Escape>", lambda _e: self.engage_emergency_stop(source="companion_esc_key"))
+        self.root.bind("<Escape>", lambda _e: self.engage_emergency_stop(source="kumari_esc_key"))
         self.root.bind("<F2>", lambda _e: self.toggle_voice_capture())
         self.root.bind("<Control-n>", lambda _e: self._on_new_chat())
         self.root.bind("<Control-q>", lambda _e: self.quit_app())
@@ -545,7 +621,7 @@ class CompanionCommandBar:
         self._sync_submit_pill_state()
 
     def _sync_submit_pill_state(self) -> None:
-        """Light up the submit pill in crisp ivory when input has text; keep muted when empty."""
+        """Illuminate submit pill in Temple Gold when input has text; mute when empty."""
         has_text = bool(self.cmd_entry.get().strip())
         if has_text == self._has_input_text:
             return
@@ -572,21 +648,21 @@ class CompanionCommandBar:
                 border_color=THEME["pill_border"],
                 text_color=THEME["text_primary"],
             )
-            self.set_status("Auto-send enabled for voice dictation", dot="emerald")
+            self.set_status("Auto-send enabled for voice", dot="emerald")
         else:
             self.auto_btn.configure(
                 fg_color="transparent",
                 border_width=0,
                 text_color=THEME["text_muted"],
             )
-            self.set_status("Auto-send off · review voice text before sending", dot="muted")
+            self.set_status("Auto-send off · review before sending", dot="muted")
 
     def _on_safety_btn_clicked(self) -> None:
         stopped, _ = is_emergency_stopped()
         if stopped:
             self.resume_from_emergency_stop()
         else:
-            self.engage_emergency_stop(source="companion_stop_button")
+            self.engage_emergency_stop(source="kumari_stop_button")
 
     def _start_drag(self, event: Any) -> None:
         self._drag_x = event.x_root - self.root.winfo_x()
@@ -600,12 +676,89 @@ class CompanionCommandBar:
     def _update_hotkey_hint(self) -> None:
         if self.hotkeys.toggle_registered and self.tray_icon is not None:
             try:
-                self.tray_icon.title = f"Antigravity ({self.hotkeys.toggle_label})"
+                self.tray_icon.title = f"Kumari ({self.hotkeys.toggle_label})"
             except Exception:
                 pass
 
+    # ── Siri Aura & Audio-Reactive Orb Animation Loop ──
+
+    def _set_aura_state(self, state: str) -> None:
+        if state == self._aura_state:
+            return
+        self._aura_state = state
+        if state not in ("listening",):
+            self._current_rms = 0.0
+        self._render_aura_and_orb(force=True)
+
+    def _render_aura_and_orb(self, force: bool = False) -> None:
+        if self._quitting:
+            return
+        mode_map = {
+            "idle": "idle",
+            "listening": "active",
+            "transcribing": "thinking",
+            "halted": "halted",
+        }
+        aura_mode = mode_map.get(self._aura_state, "idle")
+        frame = self.aura_cache.get_tk_frame(aura_mode, self._aura_frame_idx)
+        if frame is not None:
+            self.canvas.itemconfigure(self._aura_item, image=frame)
+
+        orb_pil = render_siri_orb(
+            phase=self._orb_phase,
+            rms_level=self._display_rms,
+            state=self._aura_state,
+            size=self._orb_phys_size,
+        )
+        new_orb_tk = ImageTk.PhotoImage(orb_pil)
+        self.canvas.itemconfigure(self._orb_item, image=new_orb_tk)
+        self._current_orb_tk = new_orb_tk
+
+    def _schedule_next_anim_tick(self) -> None:
+        if self._quitting:
+            return
+        if not self._visible:
+            delay_ms = 250
+        elif self._aura_state == "halted":
+            delay_ms = 250
+        elif self._aura_state in ("listening", "transcribing"):
+            delay_ms = 33  # ~30 FPS vibrant Siri aura & audio-reactive orb
+        else:
+            delay_ms = 66  # ~15 FPS calm breathing aura (<1% CPU)
+        self._anim_job = self.root.after(delay_ms, self._tick_animation)
+
+    def _tick_animation(self) -> None:
+        if self._quitting:
+            return
+        now = time.perf_counter()
+        dt = min(0.12, max(0.01, now - self._last_anim_ts))
+        self._last_anim_ts = now
+
+        if self._visible and self._aura_state != "halted":
+            if self._aura_state == "listening":
+                # Audio-reactive smoothing + accelerated luminous aura swirl
+                self._display_rms += (self._current_rms - self._display_rms) * 0.45
+                aura_fps = 14.0 + 14.0 * self._display_rms
+                self._orb_phase = (self._orb_phase + dt * (2.6 + 2.8 * self._display_rms)) % (2.0 * math.pi * 100.0)
+            elif self._aura_state == "transcribing":
+                self._display_rms *= 0.72
+                aura_fps = 22.0
+                self._orb_phase = (self._orb_phase + dt * 4.4) % (2.0 * math.pi * 100.0)
+            else:
+                self._display_rms *= 0.6
+                aura_fps = 4.2
+                self._orb_phase = (self._orb_phase + dt * 1.1) % (2.0 * math.pi * 100.0)
+
+            self._aura_phase_acc += dt * aura_fps
+            self._aura_frame_idx = int(self._aura_phase_acc) % self.aura_cache.frame_count
+            self._render_aura_and_orb()
+
+        self._schedule_next_anim_tick()
+
+    # ── Voice Engine Lifecycle & Events ──
+
     def _init_speech_bg(self) -> None:
-        ok = self.speech.start(wait_ready_timeout=5.0)
+        ok = self.speech.start(wait_ready_timeout=15.0)
         self._ui_call(lambda: self._on_speech_ready(ok))
 
     def _on_speech_ready(self, ok: bool) -> None:
@@ -613,7 +766,7 @@ class CompanionCommandBar:
         if stopped:
             return
         if ok:
-            self.set_status("Ready · Offline voice", dot="emerald")
+            self.set_status(_format_ready_status(self.speech), dot="emerald")
         else:
             self.set_status("Ready · Text input", dot="amber")
 
@@ -622,20 +775,39 @@ class CompanionCommandBar:
 
     def _handle_speech_event(self, evt: dict[str, Any]) -> None:
         etype = evt.get("event")
-        if etype == "listening":
+        stopped, _ = is_emergency_stopped()
+
+        if etype == "ready":
+            if not stopped:
+                self.set_status(_format_ready_status(self.speech), dot="emerald")
+        elif etype == "listening":
+            self._current_rms = 0.08
+            self._set_aura_state("listening")
             self.mic_btn.configure(
                 image=self.ic_wave,
                 fg_color=THEME["rec_bg"],
                 hover_color=THEME["rec_hover"],
                 border_color=THEME["rec_border"],
             )
-            self.set_status("Listening… speak your command", dot="crimson", color=THEME["text_primary"])
+            self.set_status("Listening… press F2 when done", dot="crimson", color=THEME["text_primary"])
+        elif etype == "level":
+            try:
+                lvl = float(evt.get("rms", 0.0))
+            except (TypeError, ValueError):
+                lvl = 0.0
+            self._current_rms = max(0.0, min(1.0, lvl))
+        elif etype == "transcribing":
+            self._current_rms = 0.0
+            self._reset_mic_button(transcribing=True)
+            self._set_aura_state("transcribing")
+            self.set_status("Transcribing…", dot="gold", color=THEME["text_primary"])
         elif etype == "hypothesis":
             hyp = (evt.get("text") or "").strip()
             if hyp:
                 self.set_status(f"“{hyp}…”", dot="crimson", color=THEME["text_primary"])
         elif etype == "result":
             self._reset_mic_button()
+            self._set_aura_state("halted" if stopped else "idle")
             text = (evt.get("text") or "").strip()
             if text:
                 self.cmd_entry.delete(0, "end")
@@ -645,30 +817,51 @@ class CompanionCommandBar:
                 self.set_status(f"Captured · “{text}”", dot="emerald")
                 if self._auto_send_voice:
                     self.submit_command()
+            else:
+                self.set_status("No clear speech · press F2 to retry", dot="muted")
         elif etype == "no_mic":
             self._reset_mic_button()
+            self._set_aura_state("halted" if stopped else "idle")
             self.set_status(evt.get("message", "No microphone detected"), dot="amber")
         elif etype == "no_speech":
             self._reset_mic_button()
+            self._set_aura_state("halted" if stopped else "idle")
             self.set_status("No speech heard · press F2 to retry", dot="muted")
         elif etype == "error":
             self._reset_mic_button()
+            self._set_aura_state("halted" if stopped else "idle")
             self.set_status(f"Voice error · {evt.get('message', 'unknown')}", dot="crimson")
 
-    def _reset_mic_button(self) -> None:
-        self.mic_btn.configure(
-            image=self.ic_mic,
-            fg_color=THEME["pill_bg"],
-            hover_color=THEME["pill_hover"],
-            border_color=THEME["pill_border"],
-        )
+    def _reset_mic_button(self, transcribing: bool = False) -> None:
+        if transcribing:
+            self.mic_btn.configure(
+                image=self.ic_wave,
+                fg_color=THEME["transcribe_bg"],
+                hover_color=THEME["transcribe_bg"],
+                border_color=THEME["transcribe_border"],
+            )
+        else:
+            self.mic_btn.configure(
+                image=self.ic_mic,
+                fg_color=THEME["pill_bg"],
+                hover_color=THEME["pill_hover"],
+                border_color=THEME["pill_border"],
+            )
 
     def toggle_voice_capture(self) -> None:
-        """Start or cancel offline Windows speech capture."""
+        """Start voice capture, or finalize & transcribe immediately when already listening."""
         if self.speech.listening:
-            self.speech.cancel_or_restart()
-            self._reset_mic_button()
-            self.set_status("Voice capture cancelled", dot="muted")
+            stop_fn = getattr(self.speech, "stop_capture", None)
+            if callable(stop_fn):
+                stop_fn()
+                self._reset_mic_button(transcribing=True)
+                self._set_aura_state("transcribing")
+                self.set_status("Transcribing…", dot="gold", color=THEME["text_primary"])
+            else:
+                self.speech.cancel_or_restart()
+                self._reset_mic_button()
+                self._set_aura_state("idle")
+                self.set_status("Voice capture cancelled", dot="muted")
             return
 
         stopped, _ = is_emergency_stopped()
@@ -677,12 +870,12 @@ class CompanionCommandBar:
             return
 
         self.show_bar()
-        if not self.speech.listen_once_async(timeout_seconds=8):
-            self.set_status("Offline voice engine unavailable · type below", dot="amber")
+        if not self.speech.listen_once_async(timeout_seconds=10):
+            self.set_status("Voice engine unavailable · type below", dot="amber")
 
     def _on_new_chat(self) -> None:
         self.bridge.reset_conversation()
-        self.set_status("New Antigravity session ready", dot="emerald")
+        self.set_status("New session ready", dot="emerald")
         self.cmd_entry.focus_set()
 
     def _history_prev(self, _event: Any) -> None:
@@ -703,7 +896,7 @@ class CompanionCommandBar:
         self._sync_submit_pill_state()
 
     def submit_command(self) -> None:
-        """Send user's typed/spoken instruction to Antigravity in a worker thread."""
+        """Send user's typed or spoken command through the local bridge."""
         text = self.cmd_entry.get().strip()
         if not text:
             self.cmd_entry.focus_set()
@@ -711,7 +904,7 @@ class CompanionCommandBar:
 
         stopped, _ = is_emergency_stopped()
         if stopped:
-            self.set_status("Halted · click Resume before sending commands", dot="crimson", color=THEME["halt_text"])
+            self.set_status("Halted · click Resume to continue", dot="crimson", color=THEME["halt_text"])
             return
 
         if not self._history or self._history[-1] != text:
@@ -721,7 +914,8 @@ class CompanionCommandBar:
         self.cmd_entry.delete(0, "end")
         self._sync_submit_pill_state()
         self.send_btn.configure(state="disabled")
-        self.set_status(f"Sending · “{text}”", dot="sky", color=THEME["text_primary"])
+        self._set_aura_state("transcribing")
+        self.set_status(f"Sending · “{text}”", dot="gold", color=THEME["text_primary"])
 
         def _dispatch() -> None:
             res = self.bridge.send_command(text)
@@ -732,6 +926,8 @@ class CompanionCommandBar:
     def _on_dispatch_complete(self, res: Any) -> None:
         self.send_btn.configure(state="normal")
         self._sync_submit_pill_state()
+        stopped, _ = is_emergency_stopped()
+        self._set_aura_state("halted" if stopped else "idle")
         self.bridge_status = self.bridge.check_connectivity()
         self._refresh_bridge_badge()
         if res.ok:
@@ -739,7 +935,7 @@ class CompanionCommandBar:
         else:
             self.set_status(res.message, dot="crimson", color=THEME["halt_text"])
 
-    def engage_emergency_stop(self, source: str = "companion_bar") -> None:
+    def engage_emergency_stop(self, source: str = "kumari_bar") -> None:
         """Trip `EMERGENCY_STOP.flag` immediately to halt all mutating MCP actions."""
         if self.speech.listening:
             self.speech.cancel_or_restart()
@@ -759,14 +955,14 @@ class CompanionCommandBar:
         """Clear `EMERGENCY_STOP.flag` so MCP tools can execute again."""
         clear_emergency_stop()
         self._refresh_stop_ui()
-        self.set_status("Resumed · Antigravity ready", dot="emerald")
+        self.set_status("Resumed · Kumari ready", dot="emerald")
         self.cmd_entry.focus_set()
 
     def _refresh_stop_ui(self) -> None:
         stopped, _ = is_emergency_stopped()
         if stopped:
             _apply_win11_dwm_styling(self.root, THEME["dwm_border_halted"])
-            self.divider.configure(fg_color="#5C191E")
+            self._set_aura_state("halted")
             self.safety_btn.configure(
                 text="Resume",
                 image=self.ic_resume_play,
@@ -777,7 +973,8 @@ class CompanionCommandBar:
             )
         else:
             _apply_win11_dwm_styling(self.root, THEME["dwm_border_normal"])
-            self.divider.configure(fg_color=THEME["divider"])
+            if self._aura_state == "halted":
+                self._set_aura_state("idle")
             self.safety_btn.configure(
                 text="Halt",
                 image=self.ic_stop_sq,
@@ -808,7 +1005,8 @@ class CompanionCommandBar:
         color: str = THEME["text_secondary"],
         dot: Optional[str] = None,
     ) -> None:
-        clipped = message if len(message) <= 62 else message[:59] + "…"
+        # Keep concise so left status never collides with right action controls
+        clipped = message if len(message) <= 44 else message[:41] + "…"
         self.status_lbl.configure(text=clipped, text_color=color)
         if dot and dot in self.dots:
             self.status_dot_lbl.configure(image=self.dots[dot])
@@ -839,7 +1037,7 @@ class CompanionCommandBar:
         self.root.after(1500, self._periodic_poll)
 
     def show_bar(self) -> None:
-        """Show and focus the floating command palette."""
+        """Show and focus the Kumari floating command capsule."""
         self.root.deiconify()
         self.root.lift()
         self.root.attributes("-topmost", True)
@@ -849,6 +1047,7 @@ class CompanionCommandBar:
             self.root,
             THEME["dwm_border_halted"] if stopped else THEME["dwm_border_normal"],
         )
+        self._render_aura_and_orb(force=True)
         try:
             hwnd = self.root.winfo_id()
             ctypes.windll.user32.SetForegroundWindow(hwnd)
@@ -857,7 +1056,7 @@ class CompanionCommandBar:
         self.cmd_entry.focus_force()
 
     def hide_bar(self) -> None:
-        """Minimize floating bar to the Windows system tray."""
+        """Minimize floating capsule to the Windows system tray."""
         self.root.withdraw()
         self._visible = False
 
@@ -873,12 +1072,12 @@ class CompanionCommandBar:
 
         menu = pystray.Menu(
             pystray.MenuItem(
-                "Toggle Command Bar",
+                "Toggle Kumari",
                 lambda _icon, _item: self._ui_call(self.toggle_visibility),
                 default=True,
             ),
             pystray.MenuItem(
-                "Dictate Command",
+                "Voice Command",
                 lambda _icon, _item: self._ui_call(self.toggle_voice_capture),
             ),
             pystray.Menu.SEPARATOR,
@@ -894,23 +1093,29 @@ class CompanionCommandBar:
             ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(
-                "Quit",
+                "Quit Kumari",
                 lambda _icon, _item: self._ui_call(self.quit_app),
             ),
         )
         self.tray_icon = pystray.Icon(
-            "antigravity_pc_control",
+            "kumari_voice_bar",
             icon_img,
-            "Antigravity (Ctrl+Shift+Space)",
+            "Kumari (Ctrl+Shift+Space)",
             menu,
         )
         threading.Thread(target=self.tray_icon.run, name="SystemTrayThread", daemon=True).start()
 
     def quit_app(self) -> None:
-        """Cleanly release global hotkeys, speech worker, tray icon, and exit."""
+        """Cleanly release animation timer, global hotkeys, speech worker, tray icon, and exit."""
         if self._quitting:
             return
         self._quitting = True
+        if self._anim_job is not None:
+            try:
+                self.root.after_cancel(self._anim_job)
+            except Exception:
+                pass
+            self._anim_job = None
         try:
             self.hotkeys.stop()
         except Exception:
@@ -947,9 +1152,10 @@ def run_health_check() -> int:
     b_status = bridge.check_connectivity()
 
     speech = LocalSpeechEngine()
-    stt_ok = speech.start(wait_ready_timeout=5.0)
+    stt_ok = speech.start(wait_ready_timeout=15.0)
     rec_id = speech.recognizer_id
     stt_err = speech.last_error
+    backend = str(getattr(speech, "backend_name", "unknown"))
     speech.stop()
 
     stopped, stop_payload = is_emergency_stopped()
@@ -966,6 +1172,7 @@ def run_health_check() -> int:
         "speech": {
             "offline_ready": stt_ok,
             "recognizer_id": rec_id,
+            "backend": backend,
             "error": stt_err,
         },
         "emergency_stop": {
@@ -980,7 +1187,7 @@ def run_health_check() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Antigravity PC Control Companion Bar")
+    parser = argparse.ArgumentParser(description="Kumari — Siri Aura Voice Command Bar")
     parser.add_argument(
         "--minimized",
         action="store_true",
@@ -989,14 +1196,14 @@ def main() -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Run offline STT + Antigravity bridge + Emergency Stop health check and exit.",
+        help="Run offline voice + bridge + Emergency Stop health check and exit.",
     )
     parser.add_argument(
         "--smoke-ui",
         type=int,
         default=None,
         metavar="MS",
-        help="Launch the full GUI + tray + hotkeys for MS milliseconds and exit cleanly.",
+        help="Launch the full Kumari GUI + aura + tray + hotkeys for MS ms and exit cleanly.",
     )
     args = parser.parse_args()
 

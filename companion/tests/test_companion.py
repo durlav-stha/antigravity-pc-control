@@ -1,4 +1,4 @@
-"""Automated verification suite for Antigravity PC Control Companion App."""
+"""Automated verification suite for Kumari 2.0 Companion App."""
 
 from __future__ import annotations
 
@@ -96,14 +96,17 @@ def test_bridge_direct_api_and_deeplink_fallback() -> None:
 
 
 def test_offline_windows_speech_engine_startup() -> None:
-    """Verify 100% local Windows System.Speech offline recognizer starts cleanly."""
+    """Verify 100% local offline recognizer (`faster-whisper` or Windows SAPI fallback) starts cleanly."""
     events: list[dict] = []
     engine = LocalSpeechEngine(on_event=events.append)
     try:
-        ok = engine.start(wait_ready_timeout=6.0)
+        ok = engine.start(wait_ready_timeout=15.0)
         assert ok is True, f"Offline STT failed to start: {engine.last_error}"
         assert engine.recognizer_id is not None
-        assert "1033" in engine.recognizer_id or "en" in engine.recognizer_id.lower()
+        rid = engine.recognizer_id.lower()
+        assert "faster-whisper" in rid or "1033" in rid or "en" in rid, (
+            f"Unexpected recognizer_id: {engine.recognizer_id!r}"
+        )
     finally:
         engine.stop()
 
@@ -120,9 +123,33 @@ def test_win32_global_hotkey_lifecycle() -> None:
 
 
 def test_icon_and_cli_check_and_ui_smoke() -> None:
-    """Verify .ico generation, `--check` JSON report, and `--smoke-ui` GUI startup."""
+    """Verify `kumari.ico` generation, `Kumari.lnk` shortcut, `--check` JSON report, and `--smoke-ui`."""
     ico = ensure_ico_file()
+    assert ico.name == "kumari.ico"
     assert ico.exists() and ico.stat().st_size > 500
+    assert (COMPANION_DIR / "assets" / "app_icon.ico").exists()
+
+    # Verify Desktop shortcut `Kumari.lnk` (created without hardcoded username)
+    sc_proc = subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "$d = (New-Object -ComObject WScript.Shell).SpecialFolders('Desktop'); "
+            "Write-Output (Join-Path $d 'Kumari.lnk'); "
+            "Write-Output (Join-Path $d 'Antigravity PC Control.lnk')",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    sc_lines = [line.strip() for line in sc_proc.stdout.splitlines() if line.strip()]
+    assert len(sc_lines) == 2
+    kumari_lnk, legacy_lnk = Path(sc_lines[0]), Path(sc_lines[1])
+    assert kumari_lnk.exists(), f"Missing Desktop shortcut: {kumari_lnk}"
+    assert not legacy_lnk.exists(), f"Legacy shortcut should be removed: {legacy_lnk}"
 
     py_exe = COMPANION_DIR / ".venv" / "Scripts" / "python.exe"
     app_py = COMPANION_DIR / "app.py"
@@ -132,7 +159,7 @@ def test_icon_and_cli_check_and_ui_smoke() -> None:
         [str(py_exe), str(app_py), "--check"],
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=20,
         check=True,
     )
     report = json.loads(chk.stdout)
@@ -140,12 +167,12 @@ def test_icon_and_cli_check_and_ui_smoke() -> None:
     assert report["bridge"]["healthy"] is True
     assert report["speech"]["offline_ready"] is True
 
-    # 2. Live CustomTkinter + pystray + hotkey + STT GUI startup smoke test
+    # 2. Live Kumari Siri Aura UI + pystray + hotkey + STT GUI startup smoke test
     ui = subprocess.run(
-        [str(py_exe), str(app_py), "--smoke-ui", "1200"],
+        [str(py_exe), str(app_py), "--smoke-ui", "1500"],
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=20,
         check=False,
     )
     assert ui.returncode == 0, f"UI smoke test failed: stderr={ui.stderr}\nstdout={ui.stdout}"

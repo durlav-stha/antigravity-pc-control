@@ -1,4 +1,4 @@
-"""Shared Emergency Stop & Audit Log helpers for Antigravity PC Control.
+"""Shared Emergency Stop & Audit Log helpers for Kumari (`pc-control` MCP).
 
 Implements the shared file contract between `mcp_server/` and `companion/`:
 - Stop flag: `<project_root>/EMERGENCY_STOP.flag`
@@ -14,12 +14,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 def _resolve_state_root() -> Path:
-    """Use repo root when running inside a source checkout; use %LOCALAPPDATA%\\antigravity-pc-control when installed via pip/uvx."""
+    """Use repo root when running inside a source checkout; use %LOCALAPPDATA%\\Kumari when installed via pip/uvx."""
     candidate = Path(__file__).resolve().parent.parent
     if (candidate / "mcp_server").is_dir() or (candidate / ".git").exists():
         return candidate
     base = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
-    return base / "antigravity-pc-control"
+    return base / "Kumari"
 
 
 PROJECT_ROOT = _resolve_state_root()

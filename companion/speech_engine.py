@@ -731,9 +731,12 @@ class LocalSpeechEngine:
         stream = None
         try:
             # Verify an input device is available before opening the stream.
-            default_dev = sd.default.device
-            in_dev = default_dev[0] if isinstance(default_dev, (list, tuple)) else default_dev
-            if in_dev is None or in_dev < 0:
+            # Note: `sd.default.device` is an `_InputOutputPair` (indexable Sequence, not list/tuple).
+            try:
+                in_info = sd.query_devices(kind="input")
+            except Exception:
+                in_info = None
+            if not in_info or int(in_info.get("max_input_channels", 0)) < 1:
                 with self._lock:
                     self._busy = False
                 self._emit(

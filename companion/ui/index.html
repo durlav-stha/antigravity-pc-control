@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumari</title>
+<style>
+  @property --aura-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+  }
+
+  :root {
+    --ink-0: #090506;
+    --ink-1: #10080B;
+    --ink-2: #190D11;
+
+    --ivory:   #FAF3EA;
+    --pearl:   #D8C8BC;
+    --taupe:   #AC998E;
+    --dim:     #7E6D65;
+
+    --sindoor: #E8364F;
+    --saffron: #F26B21;
+    --gold:    #F0B64D;
+    --pale:    #FCE6B4;
+    --rose:    #FB7185;
+    --ruby:    #8C162E;
+    --ok:      #65D4A3;
+
+    --hair:        rgba(252, 226, 178, .085);
+    --hair-strong: rgba(252, 226, 178, .17);
+
+    --display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --sans:    "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --crest:   "Constantia", "Palatino Linotype", "Sitka Small", Georgia, serif;
+
+    --ease: cubic-bezier(.2, .85, .25, 1);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; margin: 0; overflow: hidden;
+    background: var(--ink-0);
+    color: var(--ivory);
+    font: 400 12px/1.25 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none; cursor: default;
+  }
+
+  /* ───────────────────────── Capsule & Apple Siri × Kumari Perimeter Aura ───────────────────────── */
+  #card {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column;
+    isolation: isolate;
+    background:
+      radial-gradient(240px 115px at 56px 46px, rgba(232, 54, 79, .15), transparent 74%),
+      radial-gradient(380px 120px at 94% 0%, rgba(240, 182, 77, .075), transparent 72%),
+      linear-gradient(180deg, #130A0D 0%, #0A0507 100%);
+  }
+  #card.enter { animation: enter .26s var(--ease) both; }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(6px) scale(.993); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @keyframes rotateAura {
+    to { --aura-angle: 360deg; }
+  }
+
+  /* Crisp 1.5px flowing Apple-Siri perimeter rim masked exclusively to the outer ring */
+  .aura-rim {
+    position: absolute; inset: 0; border-radius: 8px; pointer-events: none; z-index: 4;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--aura-angle),
+      rgba(232, 54, 79, .55) 0deg,
+      rgba(242, 107, 33, .45) 68deg,
+      rgba(240, 182, 77, .65) 138deg,
+      rgba(252, 230, 180, .28) 195deg,
+      rgba(251, 113, 133, .45) 260deg,
+      rgba(140, 22, 46, .42) 315deg,
+      rgba(232, 54, 79, .55) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    opacity: .52;
+    animation: rotateAura 14s linear infinite;
+    transition: opacity .35s var(--ease), padding .3s var(--ease);
+  }
+
+  /* Soft inward ambient Apple-Intelligence edge bloom (intensifies while speaking/thinking) */
+  .aura-bloom {
+    position: absolute; inset: -2px; border-radius: 10px; pointer-events: none; z-index: 0;
+    padding: 5px;
+    background: conic-gradient(
+      from var(--aura-angle),
+      #E8364F 0deg,
+      #F26B21 72deg,
+      #F0B64D 144deg,
+      #FB7185 228deg,
+      #9E1834 300deg,
+      #E8364F 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    filter: blur(11px);
+    opacity: .14;
+    animation: rotateAura 14s linear infinite;
+    transition: opacity .35s var(--ease);
+  }
+
+  #card[data-state="listening"] .aura-rim {
+    opacity: 1; padding: 2px;
+    animation-duration: 4.6s;
+  }
+  #card[data-state="listening"] .aura-bloom {
+    opacity: .52;
+    animation-duration: 4.6s;
+  }
+  #card:is([data-state="transcribing"], [data-state="sending"]) .aura-rim {
+    opacity: .92; padding: 1.75px;
+    animation-duration: 3.2s;
+  }
+  #card:is([data-state="transcribing"], [data-state="sending"]) .aura-bloom {
+    opacity: .34;
+    animation-duration: 3.2s;
+  }
+  #card[data-state="halted"] .aura-rim {
+    opacity: .95; padding: 1.75px; animation: none;
+    background: linear-gradient(135deg, #E8364F, #9E1834 55%, #E8364F);
+  }
+  #card[data-state="halted"] .aura-bloom {
+    opacity: .28; animation: none;
+    background: #E8364F;
+  }
+
+  /* Subtle warm film grain — prevents dark-gradient banding */
+  #card::after {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .038;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .82  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* ───────────────────────── Command Stage ───────────────────────── */
+  .stage {
+    position: relative; z-index: 2;
+    flex: 1; min-height: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 18px 0 10px;
+  }
+
+  .orb-wrap {
+    flex: none; width: 76px; height: 76px;
+    display: grid; place-items: center; cursor: pointer;
+    border-radius: 50%;
+  }
+  .orb-wrap canvas { display: block; pointer-events: none; }
+  .orb-wrap:focus-visible { outline: 1.5px solid rgba(240, 182, 77, .6); outline-offset: -8px; }
+
+  .field {
+    position: relative; flex: 1; min-width: 0; height: 48px;
+    display: flex; align-items: center;
+  }
+
+  #cmd, .live {
+    width: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none;
+    font: 400 17.5px/1.35 var(--display);
+    letter-spacing: -0.008em;
+  }
+  #cmd {
+    color: var(--ivory);
+    caret-color: var(--gold);
+    user-select: text;
+    transition: opacity .18s var(--ease);
+  }
+  #cmd::placeholder { color: var(--dim); opacity: 1; font-weight: 400; }
+  #cmd::selection { background: rgba(240, 182, 77, .28); }
+
+  .live {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s var(--ease);
+    white-space: nowrap; overflow: hidden;
+  }
+  .live span { display: block; overflow: hidden; text-overflow: clip; }
+  #card:is([data-state="listening"], [data-state="transcribing"], [data-state="sending"]) .live { opacity: 1; }
+  #card:is([data-state="listening"], [data-state="transcribing"], [data-state="sending"]) #cmd  { opacity: 0; }
+  .live .hint  { color: var(--taupe); font-weight: 400; }
+  .live .words { color: var(--ivory); }
+
+  #card:is([data-state="transcribing"], [data-state="sending"]) .live span {
+    background: linear-gradient(100deg, var(--taupe) 18%, var(--pale) 48%, var(--taupe) 78%) 0 0 / 240% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 1.7s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: -240% 0; } }
+
+  /* ───────────────────────── Sculpted Medallion Action Button ───────────────────────── */
+  .act {
+    flex: none; width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer; position: relative;
+    color: var(--pale);
+    background: radial-gradient(circle at 35% 25%, rgba(255, 232, 190, .09), rgba(255, 224, 176, .03));
+    border: 1px solid var(--hair-strong);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 210, .08);
+    transition: background .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease),
+                transform .12s var(--ease), box-shadow .28s var(--ease);
+  }
+  .act svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+    transition: opacity .18s var(--ease), transform .24s var(--ease);
+    position: absolute;
+  }
+  .act .i-mic, .act .i-send, .act .i-stop { opacity: 0; transform: scale(.72) rotate(-14deg); }
+  #card[data-act="mic"]  .act .i-mic  { opacity: 1; transform: none; }
+  #card[data-act="send"] .act .i-send { opacity: 1; transform: none; }
+  #card[data-act="stop"] .act .i-stop { opacity: 1; transform: none; }
+
+  .act:hover {
+    background: radial-gradient(circle at 35% 25%, rgba(255, 232, 190, .15), rgba(255, 224, 176, .06));
+    border-color: rgba(252, 226, 178, .32);
+  }
+  .act:active { transform: scale(.93); }
+  .act:focus-visible { outline: 1.5px solid rgba(240, 182, 77, .7); outline-offset: 2px; }
+
+  /* Brushed Temple-Gold send medallion */
+  #card[data-act="send"] .act {
+    color: #241004; border-color: transparent;
+    background: linear-gradient(145deg, #FCE8B8 0%, #E7A93C 100%);
+    box-shadow: 0 4px 18px rgba(240, 182, 77, .30), inset 0 1px 0 rgba(255, 255, 255, .65);
+  }
+  #card[data-act="send"] .act:hover {
+    box-shadow: 0 4px 24px rgba(240, 182, 77, .46), inset 0 1px 0 rgba(255, 255, 255, .75);
+  }
+
+  /* Active Sindoor recording button */
+  #card[data-act="stop"] .act {
+    color: #FFE2E6;
+    border-color: rgba(232, 54, 79, .72);
+    background: radial-gradient(circle at 35% 30%, rgba(232, 54, 79, .34), rgba(140, 22, 46, .22));
+    animation: beat 1.65s var(--ease) infinite;
+  }
+  @keyframes beat {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(232, 54, 79, .36); }
+    60%      { box-shadow: 0 0 0 8px rgba(232, 54, 79, 0); }
+  }
+
+  .act::after {
+    content: ""; position: absolute; inset: -1px; border-radius: 50%; opacity: 0;
+    border: 1.5px solid transparent; border-top-color: var(--gold); border-right-color: rgba(240, 182, 77, .32);
+    transition: opacity .2s var(--ease);
+  }
+  #card:is([data-state="transcribing"], [data-state="sending"]) .act { pointer-events: none; color: var(--dim); }
+  #card:is([data-state="transcribing"], [data-state="sending"]) .act::after { opacity: 1; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ───────────────────────── Couture Recessed Footer ───────────────────────── */
+  .foot {
+    position: relative; z-index: 2; flex: none; height: 34px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 0 12px 0 20px;
+    background: rgba(5, 2, 3, .42);
+    border-top: 1px solid var(--hair);
+  }
+  .status { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .crest {
+    flex: none;
+    font: 600 9.5px/1 var(--crest);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #DFB56B;
+    opacity: .92;
+  }
+  .sep-dot { flex: none; color: rgba(252, 226, 178, .22); font-size: 11px; }
+
+  .dot {
+    flex: none; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dim);
+    transition: background .28s var(--ease), box-shadow .28s var(--ease);
+  }
+  .dot[data-tone="ok"]   { background: var(--ok);      box-shadow: 0 0 8px rgba(101, 212, 163, .6); }
+  .dot[data-tone="info"] { background: var(--pale);    box-shadow: 0 0 8px rgba(252, 230, 180, .55); }
+  .dot[data-tone="warn"] { background: var(--gold);    box-shadow: 0 0 8px rgba(240, 182, 77, .6); }
+  .dot[data-tone="err"]  { background: var(--sindoor); box-shadow: 0 0 9px rgba(232, 54, 79, .75); }
+
+  #status {
+    color: var(--taupe); font-size: 11.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    transition: color .25s var(--ease);
+  }
+  #status[data-tone="strong"] { color: var(--ivory); }
+
+  .chip {
+    flex: none; padding: 1.5px 6px; border-radius: 999px;
+    font-size: 9px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--dim); border: 1px solid var(--hair);
+  }
+
+  .tools { flex: none; display: flex; align-items: center; gap: 2px; }
+  .keyhint {
+    font: 500 10px/1 var(--sans); color: var(--dim);
+    padding: 3px 6px; border-radius: 5px;
+    background: rgba(255, 226, 180, .035);
+    border: 1px solid rgba(252, 226, 178, .07);
+    margin-right: 3px;
+  }
+
+  .ghost {
+    appearance: none; border: 1px solid transparent; background: none; cursor: pointer;
+    color: var(--dim); font: 500 11px var(--sans); letter-spacing: .01em;
+    height: 23px; padding: 0 8px; border-radius: 6px;
+    display: inline-flex; align-items: center; gap: 5px;
+    transition: color .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+  }
+  .ghost:hover { color: var(--ivory); background: rgba(255, 226, 180, .065); }
+  .ghost:focus-visible, .halt:focus-visible { outline: 1.5px solid rgba(240, 182, 77, .6); outline-offset: 1px; }
+  .ghost.icon { width: 23px; padding: 0; justify-content: center; }
+  .ghost.icon svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; fill: none; }
+
+  .auto-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(252, 226, 178, .22);
+    transition: background .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  #auto[aria-checked="true"] {
+    color: var(--pale);
+    background: rgba(240, 182, 77, .09);
+    border-color: rgba(240, 182, 77, .24);
+  }
+  #auto[aria-checked="true"] .auto-dot {
+    background: var(--gold);
+    box-shadow: 0 0 6px rgba(240, 182, 77, .7);
+  }
+
+  .halt {
+    appearance: none; cursor: pointer; margin: 0 3px 0 4px;
+    display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 9px 0 8px;
+    border-radius: 999px; font: 600 11px var(--sans); letter-spacing: .01em;
+    color: #FDA4AF; background: rgba(232, 54, 79, .085); border: 1px solid rgba(232, 54, 79, .32);
+    transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+  }
+  .halt:hover { background: rgba(232, 54, 79, .18); border-color: rgba(232, 54, 79, .58); }
+  .halt .sq { width: 7px; height: 7px; border-radius: 1.8px; background: currentColor; }
+  .halt kbd { font: 500 9.5px var(--sans); opacity: .58; padding-left: 1px; }
+  .halt[data-mode="resume"] {
+    color: #A7F3D0; background: rgba(101, 212, 163, .10); border-color: rgba(101, 212, 163, .38);
+  }
+  .halt[data-mode="resume"]:hover { background: rgba(101, 212, 163, .2); border-color: rgba(101, 212, 163, .62); }
+  .halt[data-mode="resume"] .sq {
+    width: 0; height: 0; border-radius: 0; background: none;
+    border-left: 7px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aura-rim, .aura-bloom, #card.enter, #card[data-act="stop"] .act, .act::after, .live span {
+      animation: none !important;
+    }
+    * { transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+
+<body>
+<main id="card" data-state="idle" data-act="mic">
+  <div class="aura-bloom" aria-hidden="true"></div>
+  <div class="aura-rim" aria-hidden="true"></div>
+
+  <section class="stage">
+    <div class="orb-wrap pywebview-drag-region" id="orbWrap" role="button" tabindex="0" aria-label="Kumari — drag to move, click to speak">
+      <canvas id="orb" width="76" height="76"></canvas>
+    </div>
+
+    <div class="field">
+      <input id="cmd" type="text" placeholder="Ask Kumari anything…" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Command for Kumari">
+      <div class="live" aria-hidden="true"><span id="liveText"></span></div>
+    </div>
+
+    <button class="act" id="act" aria-label="Speak (F2)" title="Voice command (F2)">
+      <svg class="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg>
+      <svg class="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      <svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor" stroke="none"/></svg>
+    </button>
+  </section>
+
+  <footer class="foot pywebview-drag-region">
+    <div class="status" role="status" aria-live="polite">
+      <i class="dot" id="dot" data-tone=""></i>
+      <span class="crest">Kumari</span>
+      <span class="sep-dot" aria-hidden="true">·</span>
+      <span id="status">Starting…</span>
+      <span class="chip" id="mode" hidden>Direct</span>
+    </div>
+    <div class="tools">
+      <span class="keyhint" title="Press F2 anytime to dictate">F2</span>
+      <button class="ghost" id="auto" role="switch" aria-checked="false" title="Auto-send voice commands"><i class="auto-dot"></i>Auto</button>
+      <button class="ghost" id="newBtn" title="Start a fresh session (Ctrl+N)">New</button>
+      <button class="halt" id="halt" data-mode="halt" title="Emergency stop — Esc / Ctrl+Shift+F12"><i class="sq"></i><span id="haltLabel">Halt</span><kbd>Esc</kbd></button>
+      <button class="ghost icon" id="hideBtn" aria-label="Hide Kumari" title="Hide (Ctrl+Shift+Space)"><svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg></button>
+    </div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const card = $("card"), cmd = $("cmd"), act = $("act"), live = $("liveText");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ═════════════════════════ SACRED SILK-AURORA & LOTUS MANDALA ORB ═════════════════════════ */
+  const orb = (() => {
+    const cv = $("orb"), ctx = cv.getContext("2d");
+    const SIZE = 76, TAU = Math.PI * 2, R = 19.5;
+
+    const PETALS = [
+      { c: [232, 54, 79],  sp:  0.85, ox: 0.42, oy: 0.30, rad: 0.96 }, // Sindoor crimson
+      { c: [242, 107, 33], sp: -0.68, ox: 0.36, oy: 0.44, rad: 0.88 }, // Kumkum saffron
+      { c: [240, 182, 77], sp:  1.12, ox: 0.32, oy: 0.34, rad: 0.78 }, // Temple marigold gold
+      { c: [251, 113, 133],sp: -0.94, ox: 0.38, oy: 0.28, rad: 0.72 }, // Lotus rose
+    ];
+    const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+    let state = "idle", level = 0, target = 0, wave = 0, thinkMix = 0, haltMix = 0;
+    let ripple = 0, running = false, last = 0, frameSkip = 0;
+
+    function fit() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      cv.width = Math.round(SIZE * dpr); cv.height = Math.round(SIZE * dpr);
+      cv.style.width = SIZE + "px"; cv.style.height = SIZE + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawLotusMandala(cx, cy, radius, rot, alpha) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      const count = 8;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const a0 = (i / count) * TAU;
+        const aMid = a0 + (TAU / count) * 0.5;
+        const a1 = a0 + (TAU / count);
+        const rIn = radius * 0.94;
+        const rTip = radius * 1.19;
+        const x0 = Math.cos(a0) * rIn, y0 = Math.sin(a0) * rIn;
+        const xm = Math.cos(aMid) * rTip, ym = Math.sin(aMid) * rTip;
+        const x1 = Math.cos(a1) * rIn, y1 = Math.sin(a1) * rIn;
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(xm, ym, x1, y1);
+      }
+      ctx.strokeStyle = `rgba(246, 206, 134, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawJyotiStar(cx, cy, s, alpha) {
+      /* Delicate 4-point sacred golden light star (Jyoti) — pure jewelry geometry, zero eyeball look */
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.beginPath();
+      ctx.moveTo(0, -s);
+      ctx.quadraticCurveTo(s * 0.22, -s * 0.22, s * 0.78, 0);
+      ctx.quadraticCurveTo(s * 0.22,  s * 0.22, 0, s);
+      ctx.quadraticCurveTo(-s * 0.22, s * 0.22, -s * 0.78, 0);
+      ctx.quadraticCurveTo(-s * 0.22,-s * 0.22, 0, -s);
+      ctx.closePath();
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s);
+      g.addColorStop(0, `rgba(255, 248, 230, ${alpha.toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(248, 204, 120, ${(alpha * 0.88).toFixed(3)})`);
+      g.addColorStop(1, `rgba(232, 54, 79, ${(alpha * 0.2).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function waveRing(cx, cy, baseR, amp, t, phase) {
+      ctx.beginPath();
+      const N = 96;
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * TAU;
+        const w = Math.sin(a * 3 + t * 2.4 + phase) * 0.48
+                + Math.sin(a * 5 - t * 1.7 + phase * 1.5) * 0.32
+                + Math.sin(a * 7 + t * 3.1 - phase) * 0.20;
+        const rad = baseR + w * amp;
+        const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath();
+    }
+
+    function draw(t, dt) {
+      const cx = SIZE / 2, cy = SIZE / 2;
+      const listening = state === "listening";
+      const busy = state === "transcribing" || state === "sending";
+      const halted = state === "halted";
+
+      level += (target - level) * Math.min(1, dt * (target > level ? 22 : 7.5));
+      wave += ((listening ? 1 : 0) - wave) * Math.min(1, dt * 6);
+      thinkMix += ((busy ? 1 : 0) - thinkMix) * Math.min(1, dt * 7);
+      haltMix += ((halted ? 1 : 0) - haltMix) * Math.min(1, dt * 5);
+
+      const L = level;
+      const live = 1 - haltMix;
+      const breathe = reduceMotion ? 0.5 : (Math.sin(t * TAU / 5.8) * 0.5 + 0.5);
+
+      ctx.clearRect(0, 0, SIZE, SIZE);
+
+      /* 1. Soft radial halo — guaranteed to reach alpha 0 at r <= 36px (zero square clipping) */
+      ctx.globalCompositeOperation = "lighter";
+      const haloR = Math.min(36.5, R * (1.68 + wave * 0.14 + L * 0.18));
+      const haloA = (0.14 + breathe * 0.05 + wave * (0.14 + L * 0.28) + thinkMix * 0.12) * (1 - haltMix * 0.65);
+      let g = ctx.createRadialGradient(cx, cy, R * 0.35, cx, cy, haloR);
+      g.addColorStop(0, `rgba(232, 54, 79, ${haloA.toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(240, 140, 58, ${(haloA * 0.35).toFixed(3)})`);
+      g.addColorStop(1, "rgba(232, 54, 79, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, TAU); ctx.fill();
+
+      /* 2. Filigree 8-petal Newari golden lotus mandala framing the jewel */
+      ctx.globalCompositeOperation = "source-over";
+      const rot = reduceMotion ? 0 : t * (0.09 + thinkMix * 0.55);
+      drawLotusMandala(cx, cy, R * (1 + L * 0.05), rot, (0.34 + breathe * 0.1 + wave * 0.22) * live);
+
+      /* 3. Deep obsidian-ruby glass sphere + Apple Siri flowing translucent silk petals */
+      const r = R * (1 + (listening ? L * 0.08 : breathe * 0.015));
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+
+      const base = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r * 1.05);
+      if (haltMix > 0.5) {
+        base.addColorStop(0, "#3A1019"); base.addColorStop(0.6, "#1E070D"); base.addColorStop(1, "#0B0305");
+      } else {
+        base.addColorStop(0, "#2B0B14"); base.addColorStop(0.55, "#15050A"); base.addColorStop(1, "#080204");
+      }
+      ctx.fillStyle = base;
+      ctx.fillRect(cx - r - 2, cy - r - 2, r * 2 + 4, r * 2 + 4);
+
+      /* Flowing Apple-Siri silk aurora lobes inside the dark jewel */
+      ctx.globalCompositeOperation = "lighter";
+      const speed = reduceMotion ? 0.08 : (listening ? 1.55 + L * 2.4 : busy ? 1.85 : 0.42);
+      for (let i = 0; i < PETALS.length; i++) {
+        const p = PETALS[i];
+        const ang = t * speed * p.sp + i * 1.57;
+        const px = cx + Math.cos(ang) * r * p.ox;
+        const py = cy + Math.sin(ang * 1.18) * r * p.oy;
+        const pr = r * p.rad * (1 + L * 0.22);
+        const pg = ctx.createRadialGradient(px, py, 0, px, py, pr);
+        const a = (0.44 + L * 0.36 + thinkMix * 0.14) * (1 - haltMix * 0.55);
+        pg.addColorStop(0, rgba(p.c, a));
+        pg.addColorStop(0.52, rgba(p.c, a * 0.38));
+        pg.addColorStop(1, rgba(p.c, 0));
+        ctx.fillStyle = pg;
+        ctx.fillRect(cx - r - 2, cy - r - 2, r * 2 + 4, r * 2 + 4);
+      }
+
+      /* Sacred golden Jyoti light star floating softly at the heart */
+      ctx.globalCompositeOperation = "lighter";
+      drawJyotiStar(cx, cy, r * (0.34 + L * 0.12 + breathe * 0.03), 0.78 - haltMix * 0.45);
+
+      /* Specular top-left crystal sheen + subtle inner rim */
+      ctx.globalCompositeOperation = "source-over";
+      const spec = ctx.createRadialGradient(cx - r * 0.36, cy - r * 0.42, 0, cx - r * 0.3, cy - r * 0.35, r * 0.82);
+      spec.addColorStop(0, "rgba(255, 246, 228, .28)");
+      spec.addColorStop(0.5, "rgba(255, 240, 215, .05)");
+      spec.addColorStop(1, "rgba(255, 240, 215, 0)");
+      ctx.fillStyle = spec;
+      ctx.fillRect(cx - r - 2, cy - r - 2, r * 2 + 4, r * 2 + 4);
+      ctx.restore();
+
+      /* Fine antique-gold bezel hugging the cabochon */
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+      ctx.strokeStyle = haltMix > 0.5 ? "rgba(232, 54, 79, .62)" : `rgba(250, 214, 148, ${(0.38 + wave * 0.3).toFixed(3)})`;
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+
+      /* 4. Voice-reactive harmonic silk waves (clamped comfortably inside 76x76 canvas) */
+      if (wave > 0.02) {
+        const ringR = R * 1.24;
+        const amp = Math.min(5.2, wave * (1.0 + L * 4.8));
+        ctx.globalCompositeOperation = "lighter";
+        waveRing(cx, cy, ringR, amp, t, 2.2);
+        ctx.strokeStyle = `rgba(232, 54, 79, ${(0.52 * wave).toFixed(3)})`;
+        ctx.lineWidth = 1.35; ctx.stroke();
+
+        waveRing(cx, cy, ringR, amp * 0.85, t, 0);
+        ctx.strokeStyle = `rgba(252, 230, 180, ${(0.68 * wave).toFixed(3)})`;
+        ctx.lineWidth = 1.15; ctx.stroke();
+      }
+
+      /* 5. Conic golden sweep while transcribing / dispatching */
+      if (thinkMix > 0.02 && ctx.createConicGradient) {
+        const cg = ctx.createConicGradient((t * TAU) / 1.9, cx, cy);
+        cg.addColorStop(0, "rgba(252, 230, 180, 0)");
+        cg.addColorStop(0.68, "rgba(240, 182, 77, 0)");
+        cg.addColorStop(1, `rgba(252, 230, 180, ${(0.92 * thinkMix).toFixed(3)})`);
+        ctx.strokeStyle = cg; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(cx, cy, R * 1.22, 0, TAU); ctx.stroke();
+      }
+
+      /* 6. Gentle completion ripple */
+      if (ripple > 0) {
+        ripple = Math.max(0, ripple - dt / 0.8);
+        const p = 1 - ripple, e = 1 - Math.pow(1 - p, 3);
+        ctx.strokeStyle = `rgba(240, 182, 77, ${(0.45 * (1 - p)).toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 1.15 + e * 12, 0, TAU); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function loop(now) {
+      if (!running) return;
+      requestAnimationFrame(loop);
+      const idle = state === "idle" && level < 0.01 && ripple <= 0 && wave < 0.02 && thinkMix < 0.02;
+      if (idle && (frameSkip ^= 1)) return;
+      const dt = Math.min(0.08, Math.max(0.001, (now - last) / 1000)); last = now;
+      draw(now / 1000, dt);
+    }
+
+    return {
+      start() { if (running) return; running = true; last = performance.now(); requestAnimationFrame(loop); },
+      stop() { running = false; },
+      setState(s) { state = s; },
+      setLevel(v) { target = Math.max(0, Math.min(1, v)); },
+      pulse() { ripple = 1; },
+      fit,
+    };
+  })();
+
+  /* ═════════════════════════ UI Behaviour & Bridge ═════════════════════════ */
+  const history = []; let hIdx = 0, auto = false, halted = false;
+  const api = () => (window.pywebview && window.pywebview.api) || null;
+  const call = (name, ...a) => { const A = api(); return A && A[name] ? A[name](...a) : Promise.resolve(); };
+
+  function setStatus(text, tone, strong) {
+    const s = $("status"); s.textContent = text; s.title = text;
+    if (strong) s.dataset.tone = "strong"; else delete s.dataset.tone;
+    $("dot").dataset.tone = tone || "";
+  }
+
+  function syncAct() {
+    const st = card.dataset.state;
+    let mode = "mic";
+    if (st === "listening") mode = "stop";
+    else if (cmd.value.trim() && st === "idle") mode = "send";
+    card.dataset.act = mode;
+    act.setAttribute("aria-label", mode === "send" ? "Send command" : mode === "stop" ? "Finish speaking" : "Speak (F2)");
+  }
+
+  function setState(s) {
+    card.dataset.state = s; orb.setState(s);
+    cmd.disabled = (s === "listening" || s === "transcribing" || s === "sending");
+    if (s === "idle") { orb.setLevel(0); if (!halted) cmd.focus({ preventScroll: true }); }
+    syncAct();
+  }
+
+  function setLive(text, kind) {
+    live.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = kind === "words" ? "words" : "hint";
+    span.textContent = text;
+    live.append(span);
+    if (kind === "words") requestAnimationFrame(() => { live.scrollLeft = live.scrollWidth; });
+  }
+
+  function setHalted(v) {
+    halted = !!v;
+    const b = $("halt");
+    b.dataset.mode = halted ? "resume" : "halt";
+    $("haltLabel").textContent = halted ? "Resume" : "Halt";
+    b.title = halted ? "Resume desktop actions" : "Emergency stop — Esc / Ctrl+Shift+F12";
+    if (halted) { setState("halted"); setStatus("All desktop actions paused", "err", true); }
+    else if (card.dataset.state === "halted") { setState("idle"); }
+  }
+
+  function submit() {
+    const text = cmd.value.trim();
+    if (!text) return;
+    if (halted) { setStatus("Paused · click Resume to continue", "err", true); return; }
+    if (history[history.length - 1] !== text) history.push(text);
+    hIdx = history.length;
+    cmd.value = ""; setState("sending"); setLive(text, "words");
+    setStatus("Dispatching…", "info", true);
+    call("submit", text);
+  }
+
+  window.kumari = {
+    dispatch(e) {
+      switch (e.type) {
+        case "boot":
+          auto = !!e.auto; $("auto").setAttribute("aria-checked", String(auto));
+          if (e.mode) window.kumari.dispatch({ type: "mode", mode: e.mode });
+          if (e.status) setStatus(e.status, e.tone || "ok");
+          if (e.halted) setHalted(true); else setState("idle");
+          break;
+        case "state":
+          if (halted && e.state !== "halted") break;
+          setState(e.state);
+          if (e.state === "listening") { setLive("Listening… speak naturally", "hint"); orb.setLevel(0.14); }
+          if (e.state === "transcribing") setLive("Transcribing…", "hint");
+          break;
+        case "level": orb.setLevel(e.rms || 0); break;
+        case "hypothesis": if (card.dataset.state === "listening" && e.text) setLive(e.text, "words"); break;
+        case "result":
+          setState("idle"); cmd.value = e.text || ""; syncAct();
+          cmd.focus({ preventScroll: true }); cmd.setSelectionRange(cmd.value.length, cmd.value.length);
+          break;
+        case "status": setStatus(e.text, e.tone, e.strong); break;
+        case "mode": {
+          const m = $("mode"), map = { DIRECT_API: "Direct", DEEP_LINK: "Clipboard", UNAVAILABLE: "Offline" };
+          m.textContent = map[e.mode] || e.mode; m.hidden = false; break;
+        }
+        case "pulse": orb.pulse(); break;
+        case "halted": setHalted(e.value); break;
+        case "auto": auto = !!e.value; $("auto").setAttribute("aria-checked", String(auto)); break;
+        case "clear": cmd.value = ""; syncAct(); break;
+        case "show":
+          orb.start(); card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter");
+          setTimeout(() => cmd.focus({ preventScroll: true }), 30); break;
+        case "hide": orb.stop(); break;
+      }
+    },
+  };
+
+  cmd.addEventListener("input", syncAct);
+  cmd.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); submit(); }
+    else if (e.key === "ArrowUp" && history.length) { e.preventDefault(); hIdx = Math.max(0, hIdx - 1); cmd.value = history[hIdx]; syncAct(); }
+    else if (e.key === "ArrowDown" && history.length) { e.preventDefault(); hIdx = Math.min(history.length, hIdx + 1); cmd.value = history[hIdx] || ""; syncAct(); }
+  });
+  act.addEventListener("click", () => {
+    const m = card.dataset.act;
+    if (m === "send") submit(); else call("toggle_voice");
+  });
+
+  const orbWrap = $("orbWrap");
+  let downAt = null;
+  orbWrap.addEventListener("mousedown", (e) => { downAt = [e.screenX, e.screenY]; });
+  orbWrap.addEventListener("mouseup", (e) => {
+    if (downAt && Math.hypot(e.screenX - downAt[0], e.screenY - downAt[1]) < 4) call("toggle_voice");
+    downAt = null;
+  });
+  orbWrap.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); call("toggle_voice"); }
+  });
+
+  $("auto").addEventListener("click", () => { auto = !auto; $("auto").setAttribute("aria-checked", String(auto)); call("set_auto", auto); });
+  $("newBtn").addEventListener("click", () => call("new_chat"));
+  $("hideBtn").addEventListener("click", () => call("hide"));
+  $("halt").addEventListener("click", () => call("halt_toggle"));
+
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); if (!halted) call("halt_toggle"); }
+    else if (e.key === "F2") { e.preventDefault(); call("toggle_voice"); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); call("new_chat"); }
+  });
+
+  addEventListener("resize", orb.fit);
+  orb.fit(); orb.start(); syncAct();
+  setLive("", "hint");
+
+  const announce = () => call("ready");
+  if (window.pywebview && window.pywebview.api) announce(); else addEventListener("pywebviewready", announce);
+
+  const demo = new URLSearchParams(location.search).get("demo");
+  if (demo) {
+    setStatus("Ready · Whisper", "ok"); window.kumari.dispatch({ type: "mode", mode: "DIRECT_API" });
+    if (demo === "listening") {
+      setState("listening"); setLive("Open Microsoft Edge and check GitHub…", "words"); setStatus("Listening…", "err", true);
+      const t0 = performance.now();
+      setInterval(() => orb.setLevel(0.38 + 0.44 * Math.abs(Math.sin((performance.now() - t0) / 210))), 40);
+    }
+    if (demo === "transcribing") { setState("transcribing"); setLive("Transcribing…", "hint"); setStatus("Transcribing…", "info", true); }
+    if (demo === "halted") setHalted(true);
+    if (demo === "send") { cmd.value = "Open BlueStacks and check Free Fire updates"; syncAct(); }
+  }
+})();
+</script>
+</body>
+</html>

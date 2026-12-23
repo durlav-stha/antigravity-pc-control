@@ -61,6 +61,7 @@ dependencies = [
 
 [project.optional-dependencies]
 companion = [
+    "pywebview>=5.3",
     "customtkinter>=5.2.2",
     "pystray>=0.19.5",
     "faster-whisper>=1.1.0",
@@ -97,4 +98,4 @@ where = ["mcp_server", "."]
 include = ["pc_control*", "companion*"]
 
 [tool.setuptools.package-data]
-companion = ["assets/*.ico"]
+companion = ["assets/*.ico", "ui/*.html"]
